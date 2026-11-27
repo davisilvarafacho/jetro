@@ -12,6 +12,7 @@ Sistema de cuidado pastoral da 8ª Igreja Presbiteriana de Belo Horizonte: mostr
 - **Painel do membro:** indicadores de grupos, pessoas lideradas, papéis e parças.
 - **Exclusão segura:** confirmação antes de excluir; membro que lidera um grupo ou é parça de alguém fica bloqueado até a troca dos vínculos.
 - **Escala:** rolagem infinita e seletores com busca no servidor.
+- **Ensino:** cursos, inscrições, aulas, chamada, linha do tempo de frequência, check-in público por QR Code e exportação da presença em CSV. A exclusão de professor de aula é bloqueada enquanto houver aulas vinculadas.
 - **Identidade visual:** design system "Pastoral" documentado, em português.
 
 ## Tech Stack

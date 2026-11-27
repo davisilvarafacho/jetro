@@ -47,7 +47,8 @@ presença é o que mais cresce, então ela é modelada desde já para escala.
 - `CourseEnrollment`: `id`, `courseId` (Cascade), `memberId` (Cascade), único em
   `(courseId, memberId)`. Mesmo formato de `MinistryMember` e `CellMember`.
 - `Lesson`: `id`, `name`, `courseId` (Cascade), `teacherId` → Member (`Restrict`, como `leaderId`),
-  `date`, `createdAt`, `updatedAt`. Índice em `courseId`.
+  `date`, `createdAt`, `updatedAt`. Índices em `courseId`, `teacherId` e `(date, id)` para a lista
+  ordenada e a consulta de aulas do professor.
 - `LessonAttendance`: `lessonId` (Cascade), `memberId` (Cascade), `@@id([lessonId, memberId])`,
   `@@index([memberId])`. Sem `id` próprio e sem FK para a inscrição.
 - `Member` ganha as relações inversas (inscrições, aulas como professor, presenças).
