@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import { ActionIcon, Button, Loader, Table, Title, VisuallyHidden } from '@mantine/core'
-import { IconCalendarEvent, IconPencil, IconPlus } from '@tabler/icons-react'
+import { IconCalendarEvent, IconDownload, IconPencil, IconPlus } from '@tabler/icons-react'
 import { PersonPill } from '@/components/person'
 import { formatDateOnly } from '@/lib/date-only'
 import { fullName } from '@/lib/person-name'
@@ -93,6 +93,17 @@ export function LessonsView({
                   </Table.Td>
                   <Table.Td className={classes.count}>{l.present}</Table.Td>
                   <Table.Td className={classes.actions}>
+                    <ActionIcon
+                      component="a"
+                      variant="subtle"
+                      className={classes.actionIcon}
+                      aria-label={`Exportar presença de ${l.name}`}
+                      title="Exportar presença (CSV)"
+                      href={`/aulas/${l.id}/presenca`}
+                      download
+                    >
+                      <IconDownload size={18} stroke={1.75} />
+                    </ActionIcon>
                     <QrCodeButton lessonId={l.id} lessonName={l.name} />
                     <ActionIcon
                       variant="subtle"
