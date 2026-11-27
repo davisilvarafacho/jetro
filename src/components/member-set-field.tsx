@@ -114,7 +114,9 @@ export function MemberSetField({
         getLabel={personLabel}
         value={null}
         onChange={(person) => {
-          if (person) onChange({ ...draft, add: [...draft.add, person] })
+          if (person && !draft.add.some((p) => p.id === person.id)) {
+            onChange({ ...draft, add: [...draft.add, person] })
+          }
         }}
         clearOnSelect
       />
