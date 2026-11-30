@@ -6,9 +6,9 @@ import { IconChecklist, IconX } from '@tabler/icons-react'
 import { searchMembers } from '@/app/(app)/lookups'
 import { PersonPill } from '@/components/person'
 import { RemoteSelect } from '@/components/remote-select'
-import type { MemberCursor, PersonRef } from '@/lib/members'
+import type { MemberCursor, PersonOption, PersonRef } from '@/lib/members'
 import type { Page } from '@/lib/pagination'
-import { fullName } from '@/lib/person-name'
+import { fullName, personDetail } from '@/lib/person-name'
 import { useInfiniteList } from '@/lib/use-infinite-list'
 import classes from './member-set-field.module.css'
 
@@ -37,8 +37,8 @@ type Props = {
   // Null enquanto o registro ainda não existe: não há ninguém para carregar. Precisa ser estável
   // entre renders (useCallback), porque entra nas dependências da rolagem infinita.
   load: ((after?: MemberCursor) => Promise<Page<PersonRef>>) | null
-  // De onde o servidor tira quem já está no conjunto, para não aparecer em "Adicionar".
-  excludeFromSet: { kind: 'enrollment' | 'attendance'; id: number } | null
+  // De onde o servidor tira quem já está no conjunto, que aparece desabilitado em "Adicionar".
+  linkedTo: { kind: 'enrollment' | 'attendance'; id: number } | null
   draft: MemberSetDraft
   onChange: (draft: MemberSetDraft) => void
   // Com a prop, cada linha ganha o ícone "Ver frequência".
@@ -52,7 +52,7 @@ export function MemberSetField({
   addLabel,
   emptyText,
   load,
-  excludeFromSet,
+  linkedTo,
   draft,
   onChange,
   onView,
@@ -83,12 +83,12 @@ export function MemberSetField({
       searchMembers({
         q,
         after: last ? cursorOf(last) : undefined,
-        // Fora das opções: quem acabou de ser adicionado e quem já está no conjunto (o servidor
-        // exclui; aqui só o que ainda não foi salvo).
+        // Fora das opções: quem acabou de ser adicionado (já aparece na lista abaixo). Quem já está
+        // no conjunto vem marcado pelo servidor.
         excludeIds: draft.add.map((p) => p.id),
-        excludeFromSet: excludeFromSet ?? undefined,
+        linkedTo: linkedTo ?? undefined,
       }),
-    [excludeFromSet, draft.add],
+    [linkedTo, draft.add],
   )
 
   function remove(row: Row) {
@@ -100,6 +100,11 @@ export function MemberSetField({
     )
   }
 
+  // Quem já está no conjunto não pode ser adicionado de novo, a não ser que tenha sido removido
+  // neste rascunho: aí escolher a pessoa desfaz a remoção.
+  const linkedNote = linkedTo?.kind === 'attendance' ? 'já presente' : 'já inscrito'
+  const isLinked = (p: PersonOption) => p.linked && !draft.remove.includes(p.id)
+
   const payload = { add: draft.add.map((p) => p.id), remove: draft.remove }
   const empty = rows.length === 0 && !hasMore && !loading
 
@@ -107,14 +112,19 @@ export function MemberSetField({
     <div className={classes.field}>
       <RemoteSelect
         label={addLabel}
-        placeholder="Busque pelo nome"
+        placeholder="Busque pelo nome ou CPF"
         nothingFoundMessage="Nenhum membro encontrado"
         fetchPage={fetchCandidates}
         getValue={personValue}
         getLabel={personLabel}
+        getDescription={(p) => personDetail(p, isLinked(p) ? linkedNote : undefined)}
+        isDisabled={isLinked}
         value={null}
         onChange={(person) => {
-          if (person && !draft.add.some((p) => p.id === person.id)) {
+          if (!person) return
+          if (draft.remove.includes(person.id)) {
+            onChange({ ...draft, remove: draft.remove.filter((id) => id !== person.id) })
+          } else if (!draft.add.some((p) => p.id === person.id)) {
             onChange({ ...draft, add: [...draft.add, person] })
           }
         }}

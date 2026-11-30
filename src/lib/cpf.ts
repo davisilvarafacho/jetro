@@ -18,3 +18,8 @@ export function isValidCpf(digits: string): boolean {
 export function formatCpf(digits: string): string {
   return digits.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
 }
+
+// CPF parcialmente oculto (padrão gov.br: ***.456.789-**), para listas em que basta distinguir pessoas.
+export function obscureCpf(digits: string): string {
+  return digits.replace(/^\d{3}(\d{3})(\d{3})\d{2}$/, '***.$1.$2-**')
+}

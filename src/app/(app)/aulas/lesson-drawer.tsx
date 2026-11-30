@@ -8,7 +8,7 @@ import { RemoteSelect } from '@/components/remote-select'
 import type { CourseOption } from '@/lib/courses'
 import type { LessonRow } from '@/lib/lessons'
 import type { MemberCursor, PersonRef } from '@/lib/members'
-import { fullName } from '@/lib/person-name'
+import { fullName, personDetail } from '@/lib/person-name'
 import { loadAttendance, searchCourses, searchMembers } from '../lookups'
 import { saveLesson, type LessonFormState } from './actions'
 import classes from './lesson-drawer.module.css'
@@ -63,13 +63,13 @@ function LessonForm({ lesson, onClose }: FormProps) {
   const errorFor = (field: keyof NonNullable<LessonFormState['errors']>) =>
     edited.state === state && edited.fields.includes(field) ? undefined : state.errors?.[field]
 
-  // `load` e `excludeFromSet` ficam estáveis entre renders: o campo os usa como dependências.
+  // `load` e `linkedTo` ficam estáveis entre renders: o campo os usa como dependências.
   const lessonId = lesson?.id ?? null
   const load = useMemo(
     () => (lessonId === null ? null : (after?: MemberCursor) => loadAttendance(lessonId, after)),
     [lessonId],
   )
-  const excludeFromSet = useMemo(
+  const linkedTo = useMemo(
     () => (lessonId === null ? null : { kind: 'attendance' as const, id: lessonId }),
     [lessonId],
   )
@@ -111,11 +111,12 @@ function LessonForm({ lesson, onClose }: FormProps) {
           name="teacherId"
           withAsterisk
           description="Escolha entre os membros cadastrados."
-          placeholder="Escolha um membro"
+          placeholder="Busque pelo nome ou CPF"
           nothingFoundMessage="Nenhum membro encontrado"
           fetchPage={fetchMembers}
           getValue={personValue}
           getLabel={personLabel}
+          getDescription={personDetail}
           value={teacher}
           onChange={(value) => {
             setTeacher(value)
@@ -140,7 +141,7 @@ function LessonForm({ lesson, onClose }: FormProps) {
           addLabel="Registrar presença"
           emptyText="Ninguém registrado nesta aula ainda."
           load={load}
-          excludeFromSet={excludeFromSet}
+          linkedTo={linkedTo}
           draft={draft}
           onChange={setDraft}
         />

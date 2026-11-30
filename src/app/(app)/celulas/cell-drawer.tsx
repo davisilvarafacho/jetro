@@ -7,7 +7,7 @@ import { EMPTY_DRAFT, GroupMembersField, type GroupMemberDraft } from '@/compone
 import { RemoteSelect } from '@/components/remote-select'
 import type { GroupRow } from '@/lib/groups'
 import type { PersonRef } from '@/lib/members'
-import { fullName } from '@/lib/person-name'
+import { fullName, personDetail } from '@/lib/person-name'
 import { searchMembers } from '../lookups'
 import { saveCell, type CellFormState } from './actions'
 import classes from './cell-drawer.module.css'
@@ -76,11 +76,12 @@ function CellForm({ cell, onClose }: FormProps) {
           name="leaderId"
           withAsterisk
           description="Escolha entre os membros cadastrados."
-          placeholder="Escolha um membro"
+          placeholder="Busque pelo nome ou CPF"
           nothingFoundMessage="Nenhum membro encontrado"
           fetchPage={fetchMembers}
           getValue={personValue}
           getLabel={personLabel}
+          getDescription={personDetail}
           value={leader}
           onChange={(value) => {
             setLeader(value)

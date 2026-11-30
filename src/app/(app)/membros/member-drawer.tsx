@@ -5,7 +5,7 @@ import { Button, Drawer, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { RemoteMultiSelect, RemoteSelect } from '@/components/remote-select'
 import { formatCpf, onlyDigits } from '@/lib/cpf'
-import { fullName } from '@/lib/person-name'
+import { fullName, personDetail } from '@/lib/person-name'
 import type { GroupOption } from '@/lib/groups'
 import type { MemberRow, PersonRef } from '@/lib/members'
 import { searchGroups, searchMembers } from '../lookups'
@@ -130,11 +130,12 @@ function MemberForm({ member, onClose }: FormProps) {
             label="Parça"
             name="parcaId"
             description="Um segundo líder, mais pessoal: sabe da vida, amigos, família, por onde anda"
-            placeholder="Escolha um membro"
+            placeholder="Busque pelo nome ou CPF"
             nothingFoundMessage="Nenhum membro encontrado"
             fetchPage={fetchMembers}
             getValue={personValue}
             getLabel={personLabel}
+            getDescription={personDetail}
             value={parca}
             onChange={(value) => {
               setParca(value)

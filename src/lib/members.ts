@@ -201,15 +201,36 @@ export function countMembers(): Promise<number> {
   return prisma.member.count()
 }
 
+// Onde o seletor procura quem já está vinculado: membros de um grupo, inscritos num curso ou
+// presentes numa aula.
+export type LinkTarget = { kind: GroupKind | 'enrollment' | 'attendance'; id: number }
+
 export type MemberOptionQuery = {
   q: string
   after?: MemberCursor
   // Fora da lista: o próprio membro (parça de si mesmo não faz sentido), quem já foi escolhido…
   excludeIds?: number[]
-  // …e quem já pertence a este grupo (o seletor "Adicionar membro" só oferece quem ainda não está).
-  excludeFromGroup?: { kind: GroupKind; id: number }
-  // …ou quem já tem linha neste curso (inscrição) ou nesta aula (presença).
-  excludeFromSet?: { kind: 'enrollment' | 'attendance'; id: number }
+  // Quem já está vinculado continua na lista, marcado (linked), para o seletor mostrar o porquê de
+  // não poder ser adicionado em vez de sumir com a pessoa.
+  linkedTo?: LinkTarget
+}
+
+// Opção dos seletores de membro: o CPF distingue homônimos e também é buscável.
+export type PersonOption = PersonRef & { cpf: string; linked: boolean }
+
+// Quais dos membros `ids` já estão vinculados ao alvo. Só olha a página, não o conjunto inteiro.
+async function linkedAmong(ids: number[], target: LinkTarget): Promise<Set<number>> {
+  const memberId = { in: ids }
+  const select = { memberId: true } as const
+  const rows =
+    target.kind === 'ministry'
+      ? await prisma.ministryMember.findMany({ where: { ministryId: target.id, memberId }, select })
+      : target.kind === 'cell'
+        ? await prisma.cellMember.findMany({ where: { cellId: target.id, memberId }, select })
+        : target.kind === 'enrollment'
+          ? await prisma.courseEnrollment.findMany({ where: { courseId: target.id, memberId }, select })
+          : await prisma.lessonAttendance.findMany({ where: { lessonId: target.id, memberId }, select })
+  return new Set(rows.map((r) => r.memberId))
 }
 
 // Página de membros para os selects: só o necessário para escolher uma pessoa, com busca no servidor.
@@ -217,32 +238,23 @@ export async function searchMemberOptions({
   q,
   after,
   excludeIds = [],
-  excludeFromGroup,
-  excludeFromSet,
-}: MemberOptionQuery): Promise<Page<PersonRef>> {
+  linkedTo,
+}: MemberOptionQuery): Promise<Page<PersonOption>> {
   const extra: Prisma.MemberWhereInput[] = []
   if (excludeIds.length) extra.push({ id: { notIn: excludeIds } })
-  if (excludeFromGroup) {
-    extra.push(
-      excludeFromGroup.kind === 'ministry'
-        ? { ministryLinks: { none: { ministryId: excludeFromGroup.id } } }
-        : { cellLinks: { none: { cellId: excludeFromGroup.id } } },
-    )
-  }
-  if (excludeFromSet) {
-    extra.push(
-      excludeFromSet.kind === 'enrollment'
-        ? { enrollments: { none: { courseId: excludeFromSet.id } } }
-        : { attendances: { none: { lessonId: excludeFromSet.id } } },
-    )
-  }
   const rows = await prisma.member.findMany({
     where: membersWhere({ q }, after, extra),
     orderBy: [...memberOrder],
     take: PAGE_SIZE + 1,
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, lastName: true, cpf: true },
   })
-  return { items: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE }
+  const page = rows.slice(0, PAGE_SIZE)
+  const linked =
+    linkedTo && page.length ? await linkedAmong(page.map((m) => m.id), linkedTo) : new Set<number>()
+  return {
+    items: page.map((m) => ({ ...m, linked: linked.has(m.id) })),
+    hasMore: rows.length > PAGE_SIZE,
+  }
 }
 
 const DEPENDENT_LESSONS = 20

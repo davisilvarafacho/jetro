@@ -9,8 +9,8 @@ import { RemoteSelect } from '@/components/remote-select'
 import type { GroupKind } from '@/lib/group-members'
 import { GROUP_ROLE, isAssignableRole, roleLabel, type AssignableRole } from '@/lib/group-roles'
 import type { GroupMemberRow } from '@/lib/groups'
-import type { PersonRef } from '@/lib/members'
-import { fullName } from '@/lib/person-name'
+import type { PersonOption, PersonRef } from '@/lib/members'
+import { fullName, personDetail } from '@/lib/person-name'
 import { useInfiniteList } from '@/lib/use-infinite-list'
 import classes from './group-members-field.module.css'
 
@@ -78,10 +78,10 @@ export function GroupMembersField({ kind, groupId, leader, draft, onChange }: Pr
       searchMembers({
         q,
         after: last ? cursorOf(last) : undefined,
-        // Fora das opções: o líder, quem acabou de ser adicionado e quem já está no grupo (o
-        // servidor exclui; aqui só o que ainda não foi salvo).
+        // Fora das opções: o líder e quem acabou de ser adicionado (já aparecem no formulário). Quem
+        // já está no grupo vem marcado pelo servidor.
         excludeIds: [...(leaderId ? [leaderId] : []), ...draft.set.map((s) => s.person.id)],
-        excludeFromGroup: groupId ? { kind, id: groupId } : undefined,
+        linkedTo: groupId ? { kind, id: groupId } : undefined,
       }),
     [kind, groupId, leaderId, draft.set],
   )
@@ -99,6 +99,10 @@ export function GroupMembersField({ kind, groupId, leader, draft, onChange }: Pr
     onChange({ set, remove: row.added ? draft.remove : [...draft.remove, row.person.id] })
   }
 
+  // Quem já está no grupo não pode ser adicionado de novo, a não ser que tenha sido removido neste
+  // rascunho: aí escolher a pessoa desfaz a remoção.
+  const isLinked = (p: PersonOption) => p.linked && !draft.remove.includes(p.id)
+
   const payload = {
     set: draft.set
       .filter((s) => s.person.id !== leaderId)
@@ -112,14 +116,21 @@ export function GroupMembersField({ kind, groupId, leader, draft, onChange }: Pr
       <RemoteSelect
         label="Adicionar membro"
         description={leaderId === null ? 'Escolha o líder primeiro' : undefined}
-        placeholder="Busque pelo nome"
+        placeholder="Busque pelo nome ou CPF"
         nothingFoundMessage="Nenhum membro encontrado"
         fetchPage={fetchCandidates}
         getValue={personValue}
         getLabel={personLabel}
+        getDescription={(p) => personDetail(p, isLinked(p) ? 'já no grupo' : undefined)}
+        isDisabled={isLinked}
         value={null}
         onChange={(person) => {
-          if (person) onChange({ ...draft, set: [...draft.set, { person, role: GROUP_ROLE.Member }] })
+          if (!person) return
+          if (draft.remove.includes(person.id)) {
+            onChange({ ...draft, remove: draft.remove.filter((id) => id !== person.id) })
+          } else {
+            onChange({ ...draft, set: [...draft.set, { person, role: GROUP_ROLE.Member }] })
+          }
         }}
         disabled={leaderId === null}
         clearOnSelect

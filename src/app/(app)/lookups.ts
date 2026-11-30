@@ -17,7 +17,7 @@ import {
   type GroupRow,
 } from '@/lib/groups'
 import { listAttendancePage, listLessonsPage, type LessonRow } from '@/lib/lessons'
-import { searchMemberOptions, type PersonRef } from '@/lib/members'
+import { searchMemberOptions, type PersonOption, type PersonRef } from '@/lib/members'
 import type { Page } from '@/lib/pagination'
 import { requireUser } from '@/lib/session'
 import { getMemberTimeline, type MemberTimeline } from '@/lib/timeline'
@@ -38,11 +38,10 @@ const memberSearch = z.object({
   after: memberCursor,
   // O rascunho de uma chamada pode passar de 200 adições, por isso o limite é maior.
   excludeIds: z.array(id).max(1000).optional(),
-  excludeFromGroup: z.object({ kind, id }).optional(),
-  excludeFromSet: z.object({ kind: z.enum(['enrollment', 'attendance']), id }).optional(),
+  linkedTo: z.object({ kind: z.enum(['ministry', 'cell', 'enrollment', 'attendance']), id }).optional(),
 })
 
-export async function searchMembers(params: z.input<typeof memberSearch>): Promise<Page<PersonRef>> {
+export async function searchMembers(params: z.input<typeof memberSearch>): Promise<Page<PersonOption>> {
   await requireUser()
   return searchMemberOptions(memberSearch.parse(params))
 }

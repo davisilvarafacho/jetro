@@ -47,13 +47,13 @@ function CourseForm({ course, onClose, onView }: FormProps) {
   const errorFor = (field: keyof NonNullable<CourseFormState['errors']>) =>
     edited.state === state && edited.fields.includes(field) ? undefined : state.errors?.[field]
 
-  // `load` e `excludeFromSet` ficam estáveis entre renders: o campo os usa como dependências.
+  // `load` e `linkedTo` ficam estáveis entre renders: o campo os usa como dependências.
   const courseId = course?.id ?? null
   const load = useMemo(
     () => (courseId === null ? null : (after?: MemberCursor) => loadEnrolled(courseId, after)),
     [courseId],
   )
-  const excludeFromSet = useMemo(
+  const linkedTo = useMemo(
     () => (courseId === null ? null : { kind: 'enrollment' as const, id: courseId }),
     [courseId],
   )
@@ -79,7 +79,7 @@ function CourseForm({ course, onClose, onView }: FormProps) {
           addLabel="Inscrever membro"
           emptyText="Nenhum membro inscrito ainda."
           load={load}
-          excludeFromSet={excludeFromSet}
+          linkedTo={linkedTo}
           draft={draft}
           onChange={setDraft}
           // Curso novo não tem frequência ainda: o ícone só aparece para curso salvo.

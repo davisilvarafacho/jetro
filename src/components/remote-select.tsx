@@ -5,6 +5,7 @@ import {
   Loader,
   MultiSelect,
   Select,
+  Text,
   type ComboboxItem,
   type MultiSelectProps,
   type OptionsFilter,
@@ -27,7 +28,10 @@ const DEBOUNCE_MS = 250
 
 // Opções carregadas e busca. `selected` precisa ficar em `data` para o Mantine mostrar o rótulo do
 // valor escolhido, mesmo quando ele não está na página carregada.
-function useRemoteOptions<T>({ fetchPage, getValue, getLabel }: Remote<T>, selected: T[]) {
+function useRemoteOptions<T>(
+  { fetchPage, getValue, getLabel, isDisabled }: Remote<T> & { isDisabled?: (item: T) => boolean },
+  selected: T[],
+) {
   const [loaded, setLoaded] = useState<{ items: T[]; hasMore: boolean; ready: boolean }>({
     items: [],
     hasMore: true,
@@ -115,8 +119,13 @@ function useRemoteOptions<T>({ fetchPage, getValue, getLabel }: Remote<T>, selec
   }, [selected, loaded.items, getValue])
 
   const data: ComboboxItem[] = useMemo(
-    () => [...byValue].map(([value, item]) => ({ value, label: getLabel(item) })),
-    [byValue, getLabel],
+    () =>
+      [...byValue].map(([value, item]) => ({
+        value,
+        label: getLabel(item),
+        disabled: isDisabled?.(item) ?? false,
+      })),
+    [byValue, getLabel, isDisabled],
   )
 
   // Sem filtro no cliente: a busca já foi feita no servidor. O valor escolhido que não veio na
@@ -149,6 +158,10 @@ export type RemoteSelectProps<T> = Remote<T> &
     value: T | null
     onChange: (item: T | null) => void
     nothingFoundMessage?: string
+    // Linha menor abaixo do rótulo, na lista (ex.: CPF de uma pessoa).
+    getDescription?: (item: T) => string | undefined
+    // Opção visível mas que não pode ser escolhida (ex.: quem já está no conjunto).
+    isDisabled?: (item: T) => boolean
     // Seletor usado só para escolher (o valor volta sempre a nulo, ex.: "Adicionar membro"): limpa o
     // texto depois de escolher em vez de deixar o nome no campo.
     clearOnSelect?: boolean
@@ -158,6 +171,8 @@ export function RemoteSelect<T>({
   fetchPage,
   getValue,
   getLabel,
+  getDescription,
+  isDisabled,
   value,
   onChange,
   nothingFoundMessage,
@@ -165,7 +180,7 @@ export function RemoteSelect<T>({
   ...rest
 }: RemoteSelectProps<T>) {
   const selected = useMemo(() => (value ? [value] : []), [value])
-  const remote = useRemoteOptions({ fetchPage, getValue, getLabel }, selected)
+  const remote = useRemoteOptions({ fetchPage, getValue, getLabel, isDisabled }, selected)
   const selectedLabel = value ? getLabel(value) : undefined
 
   return (
@@ -188,6 +203,24 @@ export function RemoteSelect<T>({
       onDropdownOpen={remote.onDropdownOpen}
       onDropdownClose={remote.onDropdownClose}
       scrollAreaProps={remote.scrollAreaProps}
+      renderOption={
+        getDescription
+          ? ({ option }) => {
+              const item = remote.byValue.get(option.value)
+              const description = item ? getDescription(item) : undefined
+              return (
+                <div>
+                  {option.label}
+                  {description && (
+                    <Text size="xs" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {description}
+                    </Text>
+                  )}
+                </div>
+              )
+            }
+          : undefined
+      }
       nothingFoundMessage={remote.ready && !remote.loading ? nothingFoundMessage : undefined}
       rightSection={remote.loading ? <Loader size={16} aria-label="Carregando opções" /> : undefined}
     />
