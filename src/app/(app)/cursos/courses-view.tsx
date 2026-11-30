@@ -3,7 +3,9 @@
 import { useCallback, useState } from 'react'
 import { ActionIcon, Button, Loader, Table, Title, VisuallyHidden } from '@mantine/core'
 import { IconPencil, IconPlus, IconSchool } from '@tabler/icons-react'
+import { ListSearch } from '@/components/list-search'
 import { useInfiniteList } from '@/lib/use-infinite-list'
+import { useUrlSearch } from '@/lib/use-url-search'
 import { loadCourses } from '../lookups'
 import { CourseDrawer, type CourseRow } from './course-drawer'
 import { DeleteCourse } from './delete-course'
@@ -14,18 +16,21 @@ type Drawer = { open: boolean; course: CourseRow | null }
 export function CoursesView({
   initial,
   initialHasMore,
+  q,
   total,
 }: {
   initial: CourseRow[]
   initialHasMore: boolean
+  q: string
   total: number
 }) {
+  const { query, setQuery, navigating } = useUrlSearch(q)
   const [drawer, setDrawer] = useState<Drawer>({ open: false, course: null })
 
   // Rolagem infinita: o próximo lote vem do servidor, 25 por vez.
   const fetchPage = useCallback(
-    (last: CourseRow | null) => loadCourses(last ? { name: last.name } : undefined),
-    [],
+    (last: CourseRow | null) => loadCourses(q, last ? { name: last.name } : undefined),
+    [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({
     initial,
@@ -54,9 +59,18 @@ export function CoursesView({
         </Button>
       </header>
 
-      <div className={classes.card}>
+      <ListSearch
+        placeholder="Buscar curso por nome"
+        label="Buscar curso"
+        value={query}
+        onChange={setQuery}
+      />
+
+      <div className={navigating ? `${classes.card} ${classes.pending}` : classes.card}>
         {items.length === 0 ? (
-          <p className={classes.empty}>Nenhum curso cadastrado ainda.</p>
+          <p className={classes.empty}>
+            {total === 0 ? 'Nenhum curso cadastrado ainda.' : 'Nenhum curso encontrado.'}
+          </p>
         ) : (
           <Table className={classes.table} verticalSpacing={0} horizontalSpacing={0}>
             <Table.Thead>

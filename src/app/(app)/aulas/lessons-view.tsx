@@ -6,7 +6,9 @@ import { IconCalendarEvent, IconDownload, IconPencil, IconPlus } from '@tabler/i
 import { PersonPill } from '@/components/person'
 import { formatDateOnly } from '@/lib/date-only'
 import { fullName } from '@/lib/person-name'
+import { ListSearch } from '@/components/list-search'
 import { useInfiniteList } from '@/lib/use-infinite-list'
+import { useUrlSearch } from '@/lib/use-url-search'
 import { loadLessons } from '../lookups'
 import { DeleteLesson } from './delete-lesson'
 import { LessonDrawer, type LessonRow } from './lesson-drawer'
@@ -18,18 +20,22 @@ type Drawer = { open: boolean; lesson: LessonRow | null }
 export function LessonsView({
   initial,
   initialHasMore,
+  q,
   total,
 }: {
   initial: LessonRow[]
   initialHasMore: boolean
+  q: string
   total: number
 }) {
+  const { query, setQuery, navigating } = useUrlSearch(q)
   const [drawer, setDrawer] = useState<Drawer>({ open: false, lesson: null })
 
   // Rolagem infinita: o próximo lote vem do servidor, 25 por vez, a partir da data e do id da última aula.
   const fetchPage = useCallback(
-    (last: LessonRow | null) => loadLessons(last ? { date: last.date, id: last.id } : undefined),
-    [],
+    (last: LessonRow | null) =>
+      loadLessons(q, last ? { date: last.date, id: last.id } : undefined),
+    [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({
     initial,
@@ -58,9 +64,18 @@ export function LessonsView({
         </Button>
       </header>
 
-      <div className={classes.card}>
+      <ListSearch
+        placeholder="Buscar aula por nome"
+        label="Buscar aula"
+        value={query}
+        onChange={setQuery}
+      />
+
+      <div className={navigating ? `${classes.card} ${classes.pending}` : classes.card}>
         {items.length === 0 ? (
-          <p className={classes.empty}>Nenhuma aula cadastrada ainda.</p>
+          <p className={classes.empty}>
+            {total === 0 ? 'Nenhuma aula cadastrada ainda.' : 'Nenhuma aula encontrada.'}
+          </p>
         ) : (
           <Table className={classes.table} verticalSpacing={0} horizontalSpacing={0}>
             <Table.Thead>

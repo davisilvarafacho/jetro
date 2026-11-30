@@ -14,10 +14,17 @@ export type GroupCursor = { name: string }
 
 const personRef = { select: { id: true, firstName: true, lastName: true } } as const
 
-export async function listGroupsPage(kind: GroupKind, after?: GroupCursor): Promise<Page<GroupRow>> {
-  const where: Prisma.MinistryWhereInput & Prisma.CellWhereInput = after ? { name: { gt: after.name } } : {}
+// `q` filtra pelo nome; o cursor continua valendo dentro do filtro (mesma ordem).
+export async function listGroupsPage(
+  kind: GroupKind,
+  q: string,
+  after?: GroupCursor,
+): Promise<Page<GroupRow>> {
+  const and: (Prisma.MinistryWhereInput & Prisma.CellWhereInput)[] = []
+  if (q.trim()) and.push({ name: { contains: q.trim() } })
+  if (after) and.push({ name: { gt: after.name } })
   const args = {
-    where,
+    where: { AND: and },
     orderBy: { name: 'asc' as const },
     take: PAGE_SIZE + 1,
     select: { id: true, name: true, leader: personRef },

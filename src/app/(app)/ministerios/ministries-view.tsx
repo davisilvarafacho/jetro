@@ -5,7 +5,9 @@ import { ActionIcon, Button, Loader, Table, Title, VisuallyHidden } from '@manti
 import { IconHeart, IconPencil, IconPlus } from '@tabler/icons-react'
 import { PersonPill } from '@/components/person'
 import { fullName } from '@/lib/person-name'
+import { ListSearch } from '@/components/list-search'
 import { useInfiniteList } from '@/lib/use-infinite-list'
+import { useUrlSearch } from '@/lib/use-url-search'
 import { loadGroups } from '../lookups'
 import { DeleteMinistry } from './delete-ministry'
 import { MinistryDrawer, type MinistryRow } from './ministry-drawer'
@@ -16,18 +18,22 @@ type Drawer = { open: boolean; ministry: MinistryRow | null }
 export function MinistriesView({
   initial,
   initialHasMore,
+  q,
   total,
 }: {
   initial: MinistryRow[]
   initialHasMore: boolean
+  q: string
   total: number
 }) {
+  const { query, setQuery, navigating } = useUrlSearch(q)
   const [drawer, setDrawer] = useState<Drawer>({ open: false, ministry: null })
 
   // Rolagem infinita: o próximo lote vem do servidor, 25 por vez.
   const fetchPage = useCallback(
-    (last: MinistryRow | null) => loadGroups('ministry', last ? { name: last.name } : undefined),
-    [],
+    (last: MinistryRow | null) =>
+      loadGroups('ministry', q, last ? { name: last.name } : undefined),
+    [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({
     initial,
@@ -58,9 +64,18 @@ export function MinistriesView({
         </Button>
       </header>
 
-      <div className={classes.card}>
+      <ListSearch
+        placeholder="Buscar ministério por nome"
+        label="Buscar ministério"
+        value={query}
+        onChange={setQuery}
+      />
+
+      <div className={navigating ? `${classes.card} ${classes.pending}` : classes.card}>
         {items.length === 0 ? (
-          <p className={classes.empty}>Nenhum ministério cadastrado ainda.</p>
+          <p className={classes.empty}>
+            {total === 0 ? 'Nenhum ministério cadastrado ainda.' : 'Nenhum ministério encontrado.'}
+          </p>
         ) : (
           <Table className={classes.table} verticalSpacing={0} horizontalSpacing={0}>
             <Table.Thead>

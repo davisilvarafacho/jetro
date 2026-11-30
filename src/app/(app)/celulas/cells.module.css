@@ -122,3 +122,9 @@
   justify-content: center;
   padding: 24px;
 }
+
+/* Busca em andamento: a lista antiga fica visível, só mais apagada. */
+.pending {
+  opacity: 0.55;
+  transition: opacity 120ms;
+}

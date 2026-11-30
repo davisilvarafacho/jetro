@@ -1,0 +1,17 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.search {
+  width: 340px;
+  margin-inline-start: auto;
+}
+
+@media (max-width: 1100px) {
+  .search {
+    width: 270px;
+  }
+}

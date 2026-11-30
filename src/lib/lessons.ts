@@ -20,16 +20,18 @@ export type LessonCursor = { date: string; id: number }
 
 const personRef = { select: { id: true, firstName: true, lastName: true } } as const
 
-export async function listLessonsPage(after?: LessonCursor): Promise<Page<LessonRow>> {
-  let where: Prisma.LessonWhereInput = {}
+// `q` filtra pelo nome da aula; o cursor continua valendo dentro do filtro (mesma ordem).
+export async function listLessonsPage(q: string, after?: LessonCursor): Promise<Page<LessonRow>> {
+  const and: Prisma.LessonWhereInput[] = []
+  if (q.trim()) and.push({ name: { contains: q.trim() } })
   if (after) {
     const date = parseDateOnly(after.date)
     // Cursor malformado não aponta lugar nenhum; devolver a primeira página repetiria linhas.
     if (!date) return { items: [], hasMore: false }
-    where = { OR: [{ date: { lt: date } }, { date, id: { lt: after.id } }] }
+    and.push({ OR: [{ date: { lt: date } }, { date, id: { lt: after.id } }] })
   }
   const rows = await prisma.lesson.findMany({
-    where,
+    where: { AND: and },
     orderBy: [{ date: 'desc' }, { id: 'desc' }],
     take: PAGE_SIZE + 1,
     select: {

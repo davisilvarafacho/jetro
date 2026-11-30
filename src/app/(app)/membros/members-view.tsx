@@ -15,7 +15,7 @@ import {
 import { IconLayoutDashboard, IconPencil, IconPlus, IconSearch } from '@tabler/icons-react'
 import { GroupKindMark } from '@/components/group-kind-mark'
 import { Initials, PersonPill } from '@/components/person'
-import { formatCpf } from '@/lib/cpf'
+import { obscureCpf } from '@/lib/cpf'
 import { GROUP_ROLE } from '@/lib/group-roles'
 import { fullName } from '@/lib/person-name'
 import type { MemberRow } from '@/lib/members'
@@ -141,7 +141,7 @@ export function MembersView({ initial, initialHasMore, q, total }: Props) {
                         <Initials name={name} />
                         <div>
                           <span className={classes.name}>{name}</span>
-                          <span className={classes.cpf}>{formatCpf(m.cpf)}</span>
+                          <span className={classes.cpf}>{obscureCpf(m.cpf)}</span>
                         </div>
                       </div>
                     </Table.Td>

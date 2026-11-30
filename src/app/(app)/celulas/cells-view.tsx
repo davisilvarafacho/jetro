@@ -5,7 +5,9 @@ import { ActionIcon, Button, Loader, Table, Title, VisuallyHidden } from '@manti
 import { IconUsersGroup, IconPencil, IconPlus } from '@tabler/icons-react'
 import { PersonPill } from '@/components/person'
 import { fullName } from '@/lib/person-name'
+import { ListSearch } from '@/components/list-search'
 import { useInfiniteList } from '@/lib/use-infinite-list'
+import { useUrlSearch } from '@/lib/use-url-search'
 import { loadGroups } from '../lookups'
 import { DeleteCell } from './delete-cell'
 import { CellDrawer, type CellRow } from './cell-drawer'
@@ -16,18 +18,21 @@ type Drawer = { open: boolean; cell: CellRow | null }
 export function CellsView({
   initial,
   initialHasMore,
+  q,
   total,
 }: {
   initial: CellRow[]
   initialHasMore: boolean
+  q: string
   total: number
 }) {
+  const { query, setQuery, navigating } = useUrlSearch(q)
   const [drawer, setDrawer] = useState<Drawer>({ open: false, cell: null })
 
   // Rolagem infinita: o próximo lote vem do servidor, 25 por vez.
   const fetchPage = useCallback(
-    (last: CellRow | null) => loadGroups('cell', last ? { name: last.name } : undefined),
-    [],
+    (last: CellRow | null) => loadGroups('cell', q, last ? { name: last.name } : undefined),
+    [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({
     initial,
@@ -58,9 +63,18 @@ export function CellsView({
         </Button>
       </header>
 
-      <div className={classes.card}>
+      <ListSearch
+        placeholder="Buscar célula por nome"
+        label="Buscar célula"
+        value={query}
+        onChange={setQuery}
+      />
+
+      <div className={navigating ? `${classes.card} ${classes.pending}` : classes.card}>
         {items.length === 0 ? (
-          <p className={classes.empty}>Nenhuma célula cadastrada ainda.</p>
+          <p className={classes.empty}>
+            {total === 0 ? 'Nenhuma célula cadastrada ainda.' : 'Nenhuma célula encontrada.'}
+          </p>
         ) : (
           <Table className={classes.table} verticalSpacing={0} horizontalSpacing={0}>
             <Table.Thead>

@@ -58,10 +58,11 @@ export async function searchGroups(
 
 export async function loadGroups(
   groupKind: z.input<typeof kind>,
+  search: string,
   after?: z.input<typeof groupCursor>,
 ): Promise<Page<GroupRow>> {
   await requireUser()
-  return listGroupsPage(kind.parse(groupKind), groupCursor.parse(after))
+  return listGroupsPage(kind.parse(groupKind), q.parse(search), groupCursor.parse(after))
 }
 
 export async function loadGroupMembers(
@@ -80,9 +81,12 @@ export async function searchCourses(params: z.input<typeof courseSearch>): Promi
   return searchCourseOptions(courseSearch.parse(params))
 }
 
-export async function loadCourses(after?: z.input<typeof courseCursor>): Promise<Page<CourseRow>> {
+export async function loadCourses(
+  search: string,
+  after?: z.input<typeof courseCursor>,
+): Promise<Page<CourseRow>> {
   await requireUser()
-  return listCoursesPage(courseCursor.parse(after))
+  return listCoursesPage(q.parse(search), courseCursor.parse(after))
 }
 
 export async function loadEnrolled(
@@ -93,9 +97,12 @@ export async function loadEnrolled(
   return listEnrolledPage(id.parse(courseId), memberCursor.parse(after))
 }
 
-export async function loadLessons(after?: z.input<typeof lessonCursor>): Promise<Page<LessonRow>> {
+export async function loadLessons(
+  search: string,
+  after?: z.input<typeof lessonCursor>,
+): Promise<Page<LessonRow>> {
   await requireUser()
-  return listLessonsPage(lessonCursor.parse(after))
+  return listLessonsPage(q.parse(search), lessonCursor.parse(after))
 }
 
 export async function loadAttendance(

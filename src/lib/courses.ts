@@ -10,9 +10,13 @@ export type CourseCursor = { name: string }
 
 const personRef = { select: { id: true, firstName: true, lastName: true } } as const
 
-export async function listCoursesPage(after?: CourseCursor): Promise<Page<CourseRow>> {
+// `q` filtra pelo nome; o cursor continua valendo dentro do filtro (mesma ordem).
+export async function listCoursesPage(q: string, after?: CourseCursor): Promise<Page<CourseRow>> {
+  const and: Prisma.CourseWhereInput[] = []
+  if (q.trim()) and.push({ name: { contains: q.trim() } })
+  if (after) and.push({ name: { gt: after.name } })
   const rows = await prisma.course.findMany({
-    where: after ? { name: { gt: after.name } } : {},
+    where: { AND: and },
     orderBy: { name: 'asc' },
     take: PAGE_SIZE + 1,
     select: { id: true, name: true },
