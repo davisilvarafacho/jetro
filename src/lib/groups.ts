@@ -57,6 +57,35 @@ export async function searchGroupOptions(
   return { items: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE }
 }
 
+// Carga de uma pessoa: ministérios e células que ela lidera ou em que serve (papel 2). Frequentar
+// não conta. `except` tira o grupo em edição, para não contá-lo duas vezes.
+export type ServiceLoadItem = { kind: GroupKind; id: number; name: string; leads: boolean }
+
+export async function getServiceLoad(
+  memberId: number,
+  except?: { kind: GroupKind; id: number },
+): Promise<ServiceLoadItem[]> {
+  const args = (kind: GroupKind) => ({
+    where: {
+      ...(except?.kind === kind ? { id: { not: except.id } } : {}),
+      OR: [{ leaderId: memberId }, { members: { some: { memberId, role: GROUP_ROLE.SubLeader } } }],
+    },
+    orderBy: { name: 'asc' as const },
+    select: { id: true, name: true, leaderId: true },
+  })
+  const [ministries, cells] = await Promise.all([
+    prisma.ministry.findMany(args('ministry')),
+    prisma.cell.findMany(args('cell')),
+  ])
+  const item = (kind: GroupKind) => (r: { id: number; name: string; leaderId: number }) => ({
+    kind,
+    id: r.id,
+    name: r.name,
+    leads: r.leaderId === memberId,
+  })
+  return [...ministries.map(item('ministry')), ...cells.map(item('cell'))]
+}
+
 export type GroupMemberRow = { member: PersonRef; role: AssignableRole }
 
 // Membros de um grupo para a lista do drawer: sublíderes e membros, por nome. O líder fica de fora

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Title } from '@mantine/core'
 import {
+  IconAlertTriangle,
   IconArrowLeft,
   IconHeart,
   IconHeartHandshake,
@@ -11,29 +12,44 @@ import {
 } from '@tabler/icons-react'
 import { Initials, PersonPill } from '@/components/person'
 import { formatCpf } from '@/lib/cpf'
-import { GROUP_ROLE, roleLabel, type AssignableRole } from '@/lib/group-roles'
-import { getMemberPanel, type PanelGroup } from '@/lib/members'
+import { GROUP_ROLE } from '@/lib/group-roles'
+import { getMemberPanel, type PanelGroup, type PanelParticipation } from '@/lib/members'
+import { LOAD_GOAL, loadLevel } from '@/lib/service-load'
 import { fullName } from '@/lib/person-name'
 import { EditMemberButton } from './edit-member-button'
 import classes from './member-panel.module.css'
 
-const collator = new Intl.Collator('pt-BR')
 const people = (n: number) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`
 
-type Participation = { kind: 'ministry' | 'cell'; id: number; name: string; role: AssignableRole }
+type Participation = PanelParticipation
 
-// Sublíderes primeiro; dentro de cada papel, por nome.
-const byRoleThenName = (a: Participation, b: Participation) =>
-  (a.role === b.role ? 0 : a.role === GROUP_ROLE.SubLeader ? -1 : 1) ||
-  collator.compare(a.name, b.name)
+// Liderar, servir (papel 2, o antigo "sublíder") e frequentar (papel 3).
+const TERMS = {
+  lead: { title: 'Lidera', hint: 'Lidera o ministério' },
+  serve: { title: 'Serve', hint: 'Participa das responsabilidades ministeriais' },
+  attend: { title: 'Frequenta', hint: 'Usufrui do ministério' },
+}
 
-function Section({ id, title, count, children }: { id: string; title: string; count?: number; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  hint,
+  count,
+  children,
+}: {
+  id: string
+  title: string
+  hint?: string
+  count?: number
+  children: ReactNode
+}) {
   return (
     <section className={classes.section} aria-labelledby={id}>
       <div className={classes.sectionHead}>
         <h2 id={id}>{title}</h2>
         {count ? <span className={classes.count}>{count}</span> : null}
       </div>
+      {hint && <p className={classes.sectionHint}>{hint}</p>}
       {children}
     </section>
   )
@@ -60,15 +76,32 @@ function BigNumber({ value, unit }: { value: number; unit?: string }) {
   )
 }
 
-function GroupStat({ title, icon, led, taking }: { title: string; icon: ReactNode; led: number; taking: number }) {
+function GroupStat({
+  title,
+  icon,
+  led,
+  serves,
+  attends,
+}: {
+  title: string
+  icon: ReactNode
+  led: number
+  serves: number
+  attends: number
+}) {
   return (
     <Stat title={title} icon={icon}>
-      <BigNumber value={led + taking} />
+      <BigNumber value={led + serves + attends} />
       <div className={classes.statFoot}>
         <span className={led ? `${classes.chip} ${classes.chipLead}` : `${classes.chip} ${classes.muted}`}>
-          Lidera {led}
+          {TERMS.lead.title} {led}
         </span>
-        <span className={taking ? classes.chip : `${classes.chip} ${classes.muted}`}>Participa {taking}</span>
+        <span className={serves ? classes.chip : `${classes.chip} ${classes.muted}`}>
+          {TERMS.serve.title} {serves}
+        </span>
+        <span className={attends ? classes.chip : `${classes.chip} ${classes.muted}`}>
+          {TERMS.attend.title} {attends}
+        </span>
       </div>
     </Stat>
   )
@@ -76,7 +109,15 @@ function GroupStat({ title, icon, led, taking }: { title: string; icon: ReactNod
 
 type Group = { kind: 'ministry' | 'cell'; id: number; name: string }
 
-function GroupList<T extends Group>({ groups, aside }: { groups: T[]; aside: (g: T) => ReactNode }) {
+function GroupList<T extends Group>({
+  groups,
+  aside,
+  detail,
+}: {
+  groups: T[]
+  aside?: (g: T) => ReactNode
+  detail?: (g: T) => ReactNode
+}) {
   const column = (title: string, kind: 'ministry' | 'cell') => {
     const items = groups.filter((g) => g.kind === kind)
     if (!items.length) return null
@@ -92,8 +133,9 @@ function GroupList<T extends Group>({ groups, aside }: { groups: T[]; aside: (g:
               <span className={classes.rowName}>
                 <span className={classes.srOnly}>{g.kind === 'ministry' ? 'Ministério' : 'Célula'}: </span>
                 {g.name}
+                {detail && <span className={classes.rowDetail}>{detail(g)}</span>}
               </span>
-              <span className={classes.rowAside}>{aside(g)}</span>
+              {aside && <span className={classes.rowAside}>{aside(g)}</span>}
             </li>
           ))}
         </ul>
@@ -117,15 +159,23 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
 
   const { member, leads, peopleLed, parcaOf } = panel
   const name = fullName(member)
-  const participates = [...member.participates].sort(byRoleThenName)
+  const serves = panel.participates.filter((g) => g.role === GROUP_ROLE.SubLeader)
+  const attends = panel.participates.filter((g) => g.role === GROUP_ROLE.Member)
   const count = (items: { kind: string }[], kind: string) => items.filter((g) => g.kind === kind).length
-  const subs = participates.filter((g) => g.role === GROUP_ROLE.SubLeader).length
   const roles = [
-    { label: roleLabel(GROUP_ROLE.Leader), value: leads.length, tone: classes.toneLeader },
-    { label: roleLabel(GROUP_ROLE.SubLeader), value: subs, tone: classes.toneSub },
-    { label: roleLabel(GROUP_ROLE.Member), value: participates.length - subs, tone: classes.toneMember },
+    { label: TERMS.lead.title, value: leads.length, tone: classes.toneLeader },
+    { label: TERMS.serve.title, value: serves.length, tone: classes.toneSub },
+    { label: TERMS.attend.title, value: attends.length, tone: classes.toneMember },
   ]
-  const links = leads.length + participates.length
+  const links = leads.length + serves.length + attends.length
+  const serviceLoad = leads.length + serves.length
+  const level = loadLevel(serviceLoad)
+  const leaderDetail = (g: Participation) => (
+    <>
+      Líder
+      <PersonPill name={fullName(g.leader)} href={`/membros/${g.leader.id}`} />
+    </>
+  )
   const hiddenParca = parcaOf.total - parcaOf.preview.length
 
   return (
@@ -169,19 +219,38 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
         </dl>
       </header>
 
+      {level !== 'meta' && (
+        <div role="status" className={`${classes.load} ${level === 'perigo' ? classes.loadDanger : ''}`}>
+          <span className={classes.loadIcon}>
+            <IconAlertTriangle size={22} stroke={1.75} />
+          </span>
+          <div>
+            <p className={classes.loadTitle}>
+              {level === 'perigo' ? 'Muito sobrecarregado' : 'Começando a ficar sobrecarregado'}
+            </p>
+            <p className={classes.loadText}>
+              {member.firstName} lidera ou serve em <b>{serviceLoad} grupos</b>, entre ministérios e células. A
+              meta é até {LOAD_GOAL}.
+            </p>
+          </div>
+        </div>
+      )}
+
       <section aria-label={`Indicadores de ${name}`}>
         <ul className={classes.stats}>
           <GroupStat
             title="Ministérios"
             icon={<IconHeart size={19} stroke={1.75} />}
             led={count(leads, 'ministry')}
-            taking={count(participates, 'ministry')}
+            serves={count(serves, 'ministry')}
+            attends={count(attends, 'ministry')}
           />
           <GroupStat
             title="Células"
             icon={<IconUsersGroup size={19} stroke={1.75} />}
             led={count(leads, 'cell')}
-            taking={count(participates, 'cell')}
+            serves={count(serves, 'cell')}
+            attends={count(attends, 'cell')}
           />
           <Stat title="Sob sua liderança" icon={<IconUsers size={19} stroke={1.75} />}>
             <BigNumber value={peopleLed} unit={peopleLed === 1 ? 'pessoa' : 'pessoas'} />
@@ -238,7 +307,7 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
         </div>
       </section>
 
-      <Section id="h-lidera" title="Lidera" count={leads.length}>
+      <Section id="h-lidera" title={TERMS.lead.title} hint={TERMS.lead.hint} count={leads.length}>
         {leads.length ? (
           <GroupList groups={leads} aside={(g: PanelGroup) => <span className={classes.num}>{people(g.people)}</span>} />
         ) : (
@@ -246,20 +315,19 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
         )}
       </Section>
 
-      <Section id="h-participa" title="Participa" count={participates.length}>
-        {participates.length ? (
-          <GroupList
-            groups={participates}
-            aside={(g: Participation) =>
-              g.role === GROUP_ROLE.SubLeader ? (
-                <span className={classes.roleSub}>{roleLabel(g.role)}</span>
-              ) : (
-                roleLabel(g.role)
-              )
-            }
-          />
+      <Section id="h-serve" title={TERMS.serve.title} hint={TERMS.serve.hint} count={serves.length}>
+        {serves.length ? (
+          <GroupList groups={serves} detail={leaderDetail} />
         ) : (
-          <p className={classes.empty}>{name} ainda não participa de nenhum ministério nem célula.</p>
+          <p className={classes.empty}>{name} ainda não serve em nenhum ministério nem célula.</p>
+        )}
+      </Section>
+
+      <Section id="h-frequenta" title={TERMS.attend.title} hint={TERMS.attend.hint} count={attends.length}>
+        {attends.length ? (
+          <GroupList groups={attends} detail={leaderDetail} />
+        ) : (
+          <p className={classes.empty}>{name} ainda não frequenta nenhum ministério nem célula.</p>
         )}
       </Section>
 

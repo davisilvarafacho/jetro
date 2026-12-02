@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react'
 import { Button, Drawer, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { EMPTY_DRAFT, GroupMembersField, type GroupMemberDraft } from '@/components/group-members-field'
+import { useServiceLoadWarning } from '@/components/service-load-warning'
 import { RemoteSelect } from '@/components/remote-select'
 import type { GroupRow } from '@/lib/groups'
 import type { PersonRef } from '@/lib/members'
@@ -45,6 +46,8 @@ function CellForm({ cell, onClose }: FormProps) {
   const [leader, setLeader] = useState<PersonRef | null>(cell?.leader ?? null)
   // A lista de membros é paginada: o formulário guarda só o que foi mudado nela.
   const [draft, setDraft] = useState<GroupMemberDraft>(EMPTY_DRAFT)
+  // Aviso de sobrecarga ao pôr alguém para liderar ou servir em mais um grupo.
+  const loadWarning = useServiceLoadWarning('cell', cell?.id ?? null)
   // Esconde o erro de um campo assim que ele é editado; volta a valer no próximo envio.
   const [edited, setEdited] = useState<{ state: CellFormState; fields: string[] }>({
     state,
@@ -84,8 +87,13 @@ function CellForm({ cell, onClose }: FormProps) {
           getDescription={personDetail}
           value={leader}
           onChange={(value) => {
-            setLeader(value)
-            touch('leaderId')
+            const apply = () => {
+              setLeader(value)
+              touch('leaderId')
+            }
+            // Quem já lidera esta célula não ganha uma a mais.
+            if (value && value.id !== cell?.leader.id) loadWarning.confirm(value, 'lead', apply)
+            else apply()
           }}
           error={errorFor('leaderId')}
         />
@@ -95,8 +103,10 @@ function CellForm({ cell, onClose }: FormProps) {
           leader={leader}
           draft={draft}
           onChange={setDraft}
+          confirmServe={(person, apply) => loadWarning.confirm(person, 'serve', apply)}
         />
       </div>
+      {loadWarning.modal}
       <div className={classes.footer}>
         <Button variant="default" type="button" onClick={onClose}>
           Cancelar

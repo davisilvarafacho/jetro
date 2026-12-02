@@ -145,9 +145,12 @@ export async function getMemberRow(id: number): Promise<MemberRow | null> {
 // Painel do membro: os vínculos de MemberRow mais o que só o painel precisa (tamanho dos grupos
 // que ele lidera, pessoas sob sua liderança, de quem ele é parça).
 export type PanelGroup = { kind: GroupKind; id: number; name: string; people: number }
+export type PanelParticipation = MemberRow['participates'][number] & { leader: PersonRef }
 export type MemberPanelData = {
   member: MemberRow
   leads: PanelGroup[]
+  // Os mesmos vínculos de member.participates, com o líder de cada grupo.
+  participates: PanelParticipation[]
   // Pessoas distintas nos grupos que ele lidera, sem contá-lo.
   peopleLed: number
   parcaOf: { total: number; preview: PersonRef[] }
@@ -160,7 +163,11 @@ export async function getMemberPanel(id: number): Promise<MemberPanelData | null
   if (!member) return null
   // O líder também tem vínculo (role=1) no próprio grupo; "pessoas" são os outros.
   const people = { select: { members: { where: { memberId: { not: id } } } } }
-  const [ministries, cells, peopleLed, parcaTotal, parcaPreview] = await Promise.all([
+  const joined = (kind: GroupKind) => ({
+    where: { id: { in: member.participates.filter((g) => g.kind === kind).map((g) => g.id) } },
+    select: { id: true, leader: personRef },
+  })
+  const [ministries, cells, peopleLed, parcaTotal, parcaPreview, joinedMinistries, joinedCells] = await Promise.all([
     prisma.ministry.findMany({
       where: { leaderId: id },
       select: { id: true, name: true, _count: people },
@@ -185,13 +192,20 @@ export async function getMemberPanel(id: number): Promise<MemberPanelData | null
       take: PARCA_PREVIEW,
       select: personRef.select,
     }),
+    prisma.ministry.findMany(joined('ministry')),
+    prisma.cell.findMany(joined('cell')),
   ])
+  const leaderOf = {
+    ministry: new Map(joinedMinistries.map((g) => [g.id, g.leader])),
+    cell: new Map(joinedCells.map((g) => [g.id, g.leader])),
+  }
   return {
     member,
     leads: sortGroups([
       ...ministries.map((g) => ({ kind: 'ministry' as const, id: g.id, name: g.name, people: g._count.members })),
       ...cells.map((g) => ({ kind: 'cell' as const, id: g.id, name: g.name, people: g._count.members })),
     ]),
+    participates: member.participates.map((g) => ({ ...g, leader: leaderOf[g.kind].get(g.id)! })),
     peopleLed,
     parcaOf: { total: parcaTotal, preview: parcaPreview },
   }

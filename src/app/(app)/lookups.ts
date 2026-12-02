@@ -9,12 +9,14 @@ import {
   type CourseRow,
 } from '@/lib/courses'
 import {
+  getServiceLoad,
   listGroupMembersPage,
   listGroupsPage,
   searchGroupOptions,
   type GroupMemberRow,
   type GroupOption,
   type GroupRow,
+  type ServiceLoadItem,
 } from '@/lib/groups'
 import { listAttendancePage, listLessonsPage, type LessonRow } from '@/lib/lessons'
 import { searchMemberOptions, type PersonOption, type PersonRef } from '@/lib/members'
@@ -72,6 +74,16 @@ export async function loadGroupMembers(
 ): Promise<Page<GroupMemberRow>> {
   await requireUser()
   return listGroupMembersPage(kind.parse(groupKind), id.parse(groupId), memberCursor.parse(after))
+}
+
+const loadExcept = z.object({ kind, id }).optional()
+
+export async function loadServiceLoad(
+  memberId: number,
+  except?: z.input<typeof loadExcept>,
+): Promise<ServiceLoadItem[]> {
+  await requireUser()
+  return getServiceLoad(id.parse(memberId), loadExcept.parse(except))
 }
 
 const courseSearch = z.object({ q, after: courseCursor })

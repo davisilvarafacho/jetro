@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react'
 import { ActionIcon, Button, Loader, Select } from '@mantine/core'
 import { IconX } from '@tabler/icons-react'
 import { loadGroupMembers, searchMembers } from '@/app/(app)/lookups'
@@ -39,12 +39,14 @@ type Props = {
   groupId: number | null
   leader: PersonRef | null
   draft: GroupMemberDraft
-  onChange: (draft: GroupMemberDraft) => void
+  onChange: Dispatch<SetStateAction<GroupMemberDraft>>
+  // Chamado antes de alguém passar a servir; a troca só acontece se `apply` for chamado.
+  confirmServe?: (person: PersonRef, apply: () => void) => void
 }
 
 type Row = { person: PersonRef; role: AssignableRole; added: boolean }
 
-export function GroupMembersField({ kind, groupId, leader, draft, onChange }: Props) {
+export function GroupMembersField({ kind, groupId, leader, draft, onChange, confirmServe }: Props) {
   const fetchPage = useCallback(
     (last: GroupMemberRow | null) =>
       loadGroupMembers(kind, groupId as number, last ? cursorOf(last.member) : undefined),
@@ -86,11 +88,14 @@ export function GroupMembersField({ kind, groupId, leader, draft, onChange }: Pr
     [kind, groupId, leaderId, draft.set],
   )
 
+  // Atualização funcional: a troca pode chegar depois de um aviso, com o rascunho já mudado.
   function changeRole(row: Row, role: AssignableRole) {
-    const set = draft.set.some((s) => s.person.id === row.person.id)
-      ? draft.set.map((s) => (s.person.id === row.person.id ? { ...s, role } : s))
-      : [...draft.set, { person: row.person, role }]
-    onChange({ ...draft, set })
+    onChange((d) => {
+      const set = d.set.some((s) => s.person.id === row.person.id)
+        ? d.set.map((s) => (s.person.id === row.person.id ? { ...s, role } : s))
+        : [...d.set, { person: row.person, role }]
+      return { ...d, set }
+    })
   }
 
   function remove(row: Row) {
@@ -150,7 +155,10 @@ export function GroupMembersField({ kind, groupId, leader, draft, onChange }: Pr
                   allowDeselect={false}
                   onChange={(role) => {
                     const next = Number(role)
-                    if (isAssignableRole(next)) changeRole(row, next)
+                    if (!isAssignableRole(next)) return
+                    const apply = () => changeRole(row, next)
+                    if (next === GROUP_ROLE.SubLeader && confirmServe) confirmServe(row.person, apply)
+                    else apply()
                   }}
                 />
                 <ActionIcon
