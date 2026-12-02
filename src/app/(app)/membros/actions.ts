@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { Prisma } from '@/generated/prisma/client'
-import { isValidCpf, onlyDigits } from '@/lib/cpf'
 import { setMemberGroups, type GroupKind } from '@/lib/group-members'
 import type { AssignableRole } from '@/lib/group-roles'
 import {
@@ -16,21 +15,13 @@ import {
   type MemberRow,
   type MembersPage,
 } from '@/lib/members'
+import { fieldErrors, parseMemberData, type MemberDataField } from '@/lib/member-data'
 import { fullName } from '@/lib/person-name'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/session'
 
-type Field = 'cpf' | 'firstName' | 'lastName' | 'parcaId'
+type Field = MemberDataField | 'parcaId'
 export type MemberFormState = { ok?: boolean; errors?: Partial<Record<Field, string>> }
-
-const schema = z.object({
-  cpf: z
-    .string()
-    .transform(onlyDigits)
-    .pipe(z.string().min(1, 'Informe o CPF').refine(isValidCpf, 'CPF inválido')),
-  firstName: z.string().trim().min(1, 'Informe o nome'),
-  lastName: z.string().trim().min(1, 'Informe o sobrenome'),
-})
 
 function optionalId(value: FormDataEntryValue | null): number | null {
   const n = Number(value)
@@ -87,18 +78,8 @@ export async function saveMember(
   const ministryIds = parseIds(formData.get('ministryIds'))
   const cellIds = parseIds(formData.get('cellIds'))
 
-  const errors: Partial<Record<Field, string>> = {}
-  const parsed = schema.safeParse({
-    cpf: String(formData.get('cpf') ?? ''),
-    firstName: String(formData.get('firstName') ?? ''),
-    lastName: String(formData.get('lastName') ?? ''),
-  })
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0] as Field
-      errors[key] ??= issue.message
-    }
-  }
+  const parsed = parseMemberData(formData)
+  const errors: Partial<Record<Field, string>> = parsed.success ? {} : fieldErrors(parsed.error)
 
   if (id !== null && parcaId === id) errors.parcaId = 'Um membro não pode ser parça de si mesmo'
 

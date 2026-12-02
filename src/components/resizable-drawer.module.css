@@ -1,0 +1,54 @@
+/* Alça na borda esquerda do drawer: faixa invisível de 12px com um filete que aparece ao passar o
+   mouse ou focar pelo teclado. Só em telas de notebook para cima. */
+.handle {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .handle {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    z-index: 2;
+    display: block;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+
+  .handle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    width: 4px;
+    height: 56px;
+    border-radius: 999px;
+    background: #c5d1c8;
+    opacity: 0;
+    transform: translateY(-50%);
+    transition:
+      opacity 120ms ease,
+      background-color 120ms ease,
+      height 120ms ease;
+  }
+
+  .handle:hover::after,
+  .handle:focus-visible::after,
+  :global(body[data-resizing-drawer]) .handle::after {
+    opacity: 1;
+  }
+
+  .handle:focus-visible::after,
+  :global(body[data-resizing-drawer]) .handle::after {
+    height: 96px;
+    background: #21594a;
+  }
+}
+
+/* Enquanto arrasta: nada de selecionar texto, e o cursor fica de redimensionar em qualquer lugar. */
+:global(body[data-resizing-drawer]) {
+  cursor: col-resize;
+  user-select: none;
+}

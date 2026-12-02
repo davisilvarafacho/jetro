@@ -6,8 +6,10 @@ export async function proxy(req: NextRequest) {
   const isLogin = req.nextUrl.pathname === '/login'
   // Página de presença por QR Code: o aluno chega sem login.
   const isPublicCheckIn = req.nextUrl.pathname.startsWith('/presenca/')
+  // Auto-cadastro de membro: rota aberta por enquanto (proteção fica para a migração ao Django).
+  const isSelfRegister = req.nextUrl.pathname === '/cadastro'
 
-  if (!session && !isLogin && !isPublicCheckIn) return NextResponse.redirect(new URL('/login', req.url))
+  if (!session && !isLogin && !isPublicCheckIn && !isSelfRegister) return NextResponse.redirect(new URL('/login', req.url))
   return NextResponse.next()
 }
 

@@ -3,8 +3,10 @@
 import { useActionState, useMemo, useState } from 'react'
 import { Button, Drawer, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { DateField } from '@/components/date-field'
 import { EMPTY_SET_DRAFT, MemberSetField, type MemberSetDraft } from '@/components/member-set-field'
 import { RemoteSelect } from '@/components/remote-select'
+import { useResizableDrawer } from '@/components/resizable-drawer'
 import type { CourseOption } from '@/lib/courses'
 import type { LessonRow } from '@/lib/lessons'
 import type { MemberCursor, PersonRef } from '@/lib/members'
@@ -124,14 +126,13 @@ function LessonForm({ lesson, onClose }: FormProps) {
           }}
           error={errorFor('teacherId')}
         />
-        <TextInput
+        <DateField
           label="Data"
           name="date"
-          type="date"
           withAsterisk
           value={date}
-          onChange={(event) => {
-            setDate(event.currentTarget.value)
+          onChange={(value) => {
+            setDate(value)
             touch('date')
           }}
           error={errorFor('date')}
@@ -165,16 +166,18 @@ type DrawerProps = {
 }
 
 export function LessonDrawer({ opened, lesson, onClose }: DrawerProps) {
+  const { size, handle } = useResizableDrawer('aulas')
   return (
     <Drawer.Root
       className={classes.root}
       opened={opened}
       onClose={onClose}
       position="right"
-      size={520}
+      size={size}
     >
       <Drawer.Overlay color="#14261F" backgroundOpacity={0.45} />
       <Drawer.Content>
+        {handle}
         <Drawer.Header className={classes.header}>
           <div>
             <Drawer.Title className={classes.title}>

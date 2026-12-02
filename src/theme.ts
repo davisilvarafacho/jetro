@@ -57,5 +57,9 @@ export const theme = createTheme({
     PasswordInput: { defaultProps: { size: 'md' } },
     Select: { defaultProps: { size: 'md' } },
     MultiSelect: { defaultProps: { size: 'md' } },
+    Textarea: { defaultProps: { size: 'md' } },
+    Autocomplete: { defaultProps: { size: 'md' } },
+    MaskedDateInput: { defaultProps: { size: 'md' } },
+    RadioGroup: { defaultProps: { size: 'md' } },
   },
 });

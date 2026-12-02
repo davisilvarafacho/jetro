@@ -330,7 +330,8 @@ CPF usa algarismos tabulares (`font-variant-numeric: tabular-nums`) e sempre apa
 - **Tabela:** dentro de um cartão branco; linhas de 72px; colunas Membro (avatar + nome + CPF),
   Parça, Lidera, Participa, ações à direita.
 - **Formulários:** drawer à direita, 520px. CPF sozinho, Nome e Sobrenome lado a lado, e dois grupos
-  tingidos: Cuidado (Parça) e Participação (Ministérios e Células).
+  tingidos: Cuidado (Parça) e Participação (Ministérios e Células). O título do bloco usa Bricolage
+  20px no verde primário, com filete `line` embaixo, para se distinguir dos rótulos dos campos.
 - **Login:** duas colunas — painel verde com marca, árvore abstrata da rede e Êxodo 18:21;
   formulário de 392px centralizado no lado sálvia.
 - Ritmo em múltiplos de 4px; espaçamentos mais usados 8, 16, 20, 24, 28.

@@ -16,22 +16,41 @@ model User {
 }
 
 model Member {
-  id            Int                @id @default(autoincrement())
-  cpf           String             @unique
-  firstName     String
-  lastName      String
-  parcaId       Int?
-  parca         Member?            @relation("Parca", fields: [parcaId], references: [id], onDelete: Restrict)
-  parcaDe       Member[]           @relation("Parca")
-  ministerios   Ministry[]
-  celulas       Cell[]
-  ministryLinks MinistryMember[]
-  cellLinks     CellMember[]
-  enrollments   CourseEnrollment[]
-  lessonsTaught Lesson[]
-  attendances   LessonAttendance[]
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  id             Int                @id @default(autoincrement())
+  cpf            String             @unique
+  firstName      String
+  lastName       String
+  // Telefone é obrigatório nos formulários, mas fica opcional no banco: membros antigos não têm.
+  // Só dígitos (DDD + número).
+  phone          String?
+  // Endereço em partes; todas opcionais. CEP só com dígitos, estado como sigla (UF).
+  cep            String?
+  state          String?
+  city           String?
+  neighborhood   String?
+  street         String?
+  number         String?
+  complement     String?
+  religion       String?
+  // Datas "só dia" (meia-noite UTC), como as de aula.
+  birthDate      DateTime?
+  // Dia do culto em que a pessoa se converteu; o auto-cadastro preenche com o dia do cadastro.
+  conversionDate DateTime?
+  married        Boolean?
+  hasChildren    Boolean?
+  notes          String?
+  parcaId        Int?
+  parca          Member?            @relation("Parca", fields: [parcaId], references: [id], onDelete: Restrict)
+  parcaDe        Member[]           @relation("Parca")
+  ministerios    Ministry[]
+  celulas        Cell[]
+  ministryLinks  MinistryMember[]
+  cellLinks      CellMember[]
+  enrollments    CourseEnrollment[]
+  lessonsTaught  Lesson[]
+  attendances    LessonAttendance[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 }
 
 model Ministry {

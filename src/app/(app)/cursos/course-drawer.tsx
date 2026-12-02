@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from 'react'
 import { Button, Drawer, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { EMPTY_SET_DRAFT, MemberSetField, type MemberSetDraft } from '@/components/member-set-field'
+import { useResizableDrawer } from '@/components/resizable-drawer'
 import type { CourseRow } from '@/lib/courses'
 import type { MemberCursor, PersonRef } from '@/lib/members'
 import { loadEnrolled } from '../lookups'
@@ -107,6 +108,7 @@ type DrawerProps = {
 export function CourseDrawer({ opened, course, onClose }: DrawerProps) {
   // Inscrito cuja frequência está aberta no modal.
   const [member, setMember] = useState<PersonRef | null>(null)
+  const { size, handle } = useResizableDrawer('cursos')
 
   return (
     <Drawer.Root
@@ -114,12 +116,13 @@ export function CourseDrawer({ opened, course, onClose }: DrawerProps) {
       opened={opened}
       onClose={onClose}
       position="right"
-      size={520}
+      size={size}
       // Com o modal aberto, o Esc é dele: senão o drawer fecharia junto e perderia o rascunho.
       closeOnEscape={member === null}
     >
       <Drawer.Overlay color="#14261F" backgroundOpacity={0.45} />
       <Drawer.Content>
+        {handle}
         <Drawer.Header className={classes.header}>
           <div>
             <Drawer.Title className={classes.title}>

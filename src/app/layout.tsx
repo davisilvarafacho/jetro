@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { MantineProvider, mantineHtmlProps } from "@mantine/core";
+import { DatesProvider } from "@mantine/dates";
 import { Notifications } from "@mantine/notifications";
 import "@mantine/core/styles.css";
+import "@mantine/dates/styles.css";
 import "@mantine/notifications/styles.css";
 import "./globals.css";
 import { theme } from "@/theme";
@@ -30,8 +32,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <MantineProvider theme={theme} defaultColorScheme="light">
-          <Notifications position="top-right" />
-          {children}
+          <DatesProvider settings={{ locale: "pt-br", firstDayOfWeek: 0 }}>
+            <Notifications position="top-right" />
+            {children}
+          </DatesProvider>
         </MantineProvider>
       </body>
     </html>

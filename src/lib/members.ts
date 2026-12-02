@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { onlyDigits } from '@/lib/cpf'
+import { toDateOnly } from '@/lib/date-only'
 import { PAGE_SIZE, type Page } from '@/lib/pagination'
 import { prisma } from '@/lib/prisma'
 import { fullName } from '@/lib/person-name'
@@ -16,6 +17,22 @@ export type MemberRow = {
   cpf: string
   firstName: string
   lastName: string
+  phone: string | null
+  // Endereço em partes; CEP só com dígitos, estado como UF.
+  cep: string | null
+  state: string | null
+  city: string | null
+  neighborhood: string | null
+  street: string | null
+  number: string | null
+  complement: string | null
+  religion: string | null
+  // `YYYY-MM-DD` (só dia).
+  birthDate: string | null
+  conversionDate: string | null
+  married: boolean | null
+  hasChildren: boolean | null
+  notes: string | null
   parca: PersonRef | null
   // Liderança vem de Ministry.leaderId / Cell.leaderId (fonte da verdade), não dos vínculos role=1.
   leads: { kind: GroupKind; id: number; name: string }[]
@@ -39,6 +56,20 @@ const memberSelect = {
   cpf: true,
   firstName: true,
   lastName: true,
+  phone: true,
+  cep: true,
+  state: true,
+  city: true,
+  neighborhood: true,
+  street: true,
+  number: true,
+  complement: true,
+  religion: true,
+  birthDate: true,
+  conversionDate: true,
+  married: true,
+  hasChildren: true,
+  notes: true,
   parca: personRef,
   ministerios: { select: { id: true, name: true } },
   celulas: { select: { id: true, name: true } },
@@ -65,9 +96,19 @@ const sortGroups = <T extends { kind: GroupKind; name: string }>(items: T[]): T[
       (a.kind === b.kind ? 0 : a.kind === 'ministry' ? -1 : 1) || collator.compare(a.name, b.name),
   )
 
-function toMemberRow({ ministerios, celulas, ministryLinks, cellLinks, ...m }: MemberRecord): MemberRow {
+function toMemberRow({
+  ministerios,
+  celulas,
+  ministryLinks,
+  cellLinks,
+  birthDate,
+  conversionDate,
+  ...m
+}: MemberRecord): MemberRow {
   return {
     ...m,
+    birthDate: birthDate && toDateOnly(birthDate),
+    conversionDate: conversionDate && toDateOnly(conversionDate),
     leads: sortGroups([
       ...ministerios.map((g) => ({ kind: 'ministry' as const, ...g })),
       ...celulas.map((g) => ({ kind: 'cell' as const, ...g })),

@@ -1,0 +1,32 @@
+/* Dois por linha quando cabe (drawer); um por linha no celular, onde o telefone ficaria cortado. */
+.row2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+/* CPF e telefone com algarismos tabulares, como no resto do sistema. */
+.digits {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bloco tingido do endereço, no mesmo estilo dos grupos do drawer (Cuidado, Participação). */
+.group {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #f4f8f4;
+}
+
+.groupTitle {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dce4dc;
+  color: #21594a;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}

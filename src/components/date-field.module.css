@@ -1,0 +1,5 @@
+/* O Mantine herda a cor do texto nos placeholders dd/mm/aaaa; aqui eles usam a cor de placeholder
+   dos outros campos, para não parecer uma data preenchida. */
+.field::placeholder {
+  color: #8a9a92;
+}

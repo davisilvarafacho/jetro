@@ -1,28 +1,52 @@
 'use client'
 
-import { useActionState, useCallback, useMemo, useState } from 'react'
-import { Button, Drawer, TextInput } from '@mantine/core'
+import { startTransition, useActionState, useCallback, useMemo, useRef, useState } from 'react'
+import { Button, Drawer } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import {
+  MemberDataFields,
+  emptyMemberData,
+  toYesNo,
+  type MemberDataValues,
+} from '@/components/member-data-fields'
 import { RemoteMultiSelect, RemoteSelect } from '@/components/remote-select'
-import { formatCpf, onlyDigits } from '@/lib/cpf'
+import { useResizableDrawer } from '@/components/resizable-drawer'
+import { maskCep } from '@/lib/address'
+import { maskCpf } from '@/lib/cpf'
 import { fullName, personDetail } from '@/lib/person-name'
 import type { GroupOption } from '@/lib/groups'
+import type { MemberDataField } from '@/lib/member-data'
 import type { MemberRow, PersonRef } from '@/lib/members'
+import { maskPhone } from '@/lib/phone'
+import { useFocusFirstError } from '@/lib/use-focus-first-error'
 import { searchGroups, searchMembers } from '../lookups'
 import { saveMember, type MemberFormState } from './actions'
 import classes from './member-drawer.module.css'
 
-// Máscara progressiva enquanto digita: 000.000.000-00
-function maskCpf(value: string) {
-  const d = onlyDigits(value).slice(0, 11)
-  if (d.length === 11) return formatCpf(d)
-  return d
-    .replace(/^(\d{3})(\d)/, '$1.$2')
-    .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
-    .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4')
-}
-
 const initialState: MemberFormState = {}
+
+function memberData(member: MemberRow | null): MemberDataValues {
+  if (!member) return emptyMemberData
+  return {
+    cpf: maskCpf(member.cpf),
+    firstName: member.firstName,
+    lastName: member.lastName,
+    phone: maskPhone(member.phone ?? ''),
+    cep: maskCep(member.cep ?? ''),
+    state: member.state ?? '',
+    city: member.city ?? '',
+    neighborhood: member.neighborhood ?? '',
+    street: member.street ?? '',
+    number: member.number ?? '',
+    complement: member.complement ?? '',
+    religion: member.religion ?? '',
+    birthDate: member.birthDate ?? '',
+    conversionDate: member.conversionDate ?? '',
+    married: toYesNo(member.married),
+    hasChildren: toYesNo(member.hasChildren),
+    notes: member.notes ?? '',
+  }
+}
 
 const personValue = (p: PersonRef) => String(p.id)
 const personLabel = (p: PersonRef) => fullName(p)
@@ -48,10 +72,10 @@ function MemberForm({ member, onClose }: FormProps) {
     },
     initialState,
   )
-  // Campos controlados: a ação reinicia o formulário e apagaria o que foi digitado quando há erro.
-  const [cpf, setCpf] = useState(member ? maskCpf(member.cpf) : '')
-  const [firstName, setFirstName] = useState(member?.firstName ?? '')
-  const [lastName, setLastName] = useState(member?.lastName ?? '')
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state.errors)
+  // Campos controlados: o estado é a fonte da verdade do formulário.
+  const [data, setData] = useState(() => memberData(member))
   const [parca, setParca] = useState<PersonRef | null>(member?.parca ?? null)
   // Participação: só os vínculos de sublíder/membro; os grupos que a pessoa lidera ficam de fora.
   const participating = (kind: 'ministry' | 'cell') =>
@@ -64,6 +88,10 @@ function MemberForm({ member, onClose }: FormProps) {
     setEdited((e) => ({ state, fields: e.state === state ? [...e.fields, field] : [field] }))
   const errorFor = (field: keyof NonNullable<MemberFormState['errors']>) =>
     edited.state === state && edited.fields.includes(field) ? undefined : state.errors?.[field]
+  const changeData = (field: MemberDataField, value: string) => {
+    setData((d) => ({ ...d, [field]: value }))
+    touch(field)
+  }
 
   // Opções vêm do servidor, 25 por vez. Fora delas: a própria pessoa (não é parça de si mesma) e os
   // grupos que ela lidera.
@@ -81,49 +109,21 @@ function MemberForm({ member, onClose }: FormProps) {
   const fetchCells = useMemo(() => groupFetcher('cell', selfId), [selfId])
 
   return (
-    <form action={formAction} className={classes.form} noValidate>
+    <form
+      ref={formRef}
+      onSubmit={(event) => {
+        // Envio sem o reset automático do <form action>: ele desmarcava os rádios no DOM (o estado
+        // continuava marcado) e o reenvio perdia a resposta.
+        event.preventDefault()
+        const formData = new FormData(event.currentTarget)
+        startTransition(() => formAction(formData))
+      }}
+      className={classes.form}
+      noValidate
+    >
       {member && <input type="hidden" name="id" value={member.id} />}
       <div className={classes.fields}>
-        <TextInput
-          label="CPF"
-          name="cpf"
-          withAsterisk
-          inputMode="numeric"
-          placeholder="000.000.000-00"
-          value={cpf}
-          onChange={(event) => {
-            setCpf(maskCpf(event.currentTarget.value))
-            touch('cpf')
-          }}
-          error={errorFor('cpf')}
-          styles={{ input: { fontVariantNumeric: 'tabular-nums' } }}
-        />
-        <div className={classes.row2}>
-          <TextInput
-            label="Nome"
-            name="firstName"
-            withAsterisk
-            autoComplete="given-name"
-            value={firstName}
-            onChange={(event) => {
-              setFirstName(event.currentTarget.value)
-              touch('firstName')
-            }}
-            error={errorFor('firstName')}
-          />
-          <TextInput
-            label="Sobrenome"
-            name="lastName"
-            withAsterisk
-            autoComplete="family-name"
-            value={lastName}
-            onChange={(event) => {
-              setLastName(event.currentTarget.value)
-              touch('lastName')
-            }}
-            error={errorFor('lastName')}
-          />
-        </div>
+        <MemberDataFields values={data} onChange={changeData} errorFor={errorFor} withConversionDate />
         <div className={classes.group}>
           <h3 className={classes.groupTitle}>Cuidado</h3>
           <RemoteSelect
@@ -190,16 +190,18 @@ type DrawerProps = {
 }
 
 export function MemberDrawer({ opened, member, onClose }: DrawerProps) {
+  const { size, handle } = useResizableDrawer('membros')
   return (
     <Drawer.Root
       className={classes.root}
       opened={opened}
       onClose={onClose}
       position="right"
-      size={520}
+      size={size}
     >
       <Drawer.Overlay color="#14261F" backgroundOpacity={0.45} />
       <Drawer.Content>
+        {handle}
         <Drawer.Header className={classes.header}>
           <div>
             <Drawer.Title className={classes.title}>

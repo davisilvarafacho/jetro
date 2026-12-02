@@ -23,3 +23,24 @@ export function formatCpf(digits: string): string {
 export function obscureCpf(digits: string): string {
   return digits.replace(/^\d{3}(\d{3})(\d{3})\d{2}$/, '***.$1.$2-**')
 }
+
+// Máscara progressiva enquanto digita: 000.000.000-00
+export function maskCpf(value: string): string {
+  const d = onlyDigits(value).slice(0, 11)
+  if (d.length === 11) return formatCpf(d)
+  return d
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4')
+}
+
+// CPF válido aleatório, para preencher formulários em desenvolvimento (atalho F9).
+export function randomCpf(): string {
+  let digits = ''
+  do {
+    digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join('')
+    digits += checkDigit(digits, 9)
+    digits += checkDigit(digits, 10)
+  } while (!isValidCpf(digits))
+  return digits
+}

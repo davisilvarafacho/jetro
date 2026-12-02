@@ -6,6 +6,7 @@ import { notifications } from '@mantine/notifications'
 import { EMPTY_DRAFT, GroupMembersField, type GroupMemberDraft } from '@/components/group-members-field'
 import { useServiceLoadWarning } from '@/components/service-load-warning'
 import { RemoteSelect } from '@/components/remote-select'
+import { useResizableDrawer } from '@/components/resizable-drawer'
 import type { GroupRow } from '@/lib/groups'
 import type { PersonRef } from '@/lib/members'
 import { fullName, personDetail } from '@/lib/person-name'
@@ -126,16 +127,18 @@ type DrawerProps = {
 }
 
 export function MinistryDrawer({ opened, ministry, onClose }: DrawerProps) {
+  const { size, handle } = useResizableDrawer('ministerios')
   return (
     <Drawer.Root
       className={classes.root}
       opened={opened}
       onClose={onClose}
       position="right"
-      size={520}
+      size={size}
     >
       <Drawer.Overlay color="#14261F" backgroundOpacity={0.45} />
       <Drawer.Content>
+        {handle}
         <Drawer.Header className={classes.header}>
           <div>
             <Drawer.Title className={classes.title}>
