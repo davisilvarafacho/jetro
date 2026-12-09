@@ -60,6 +60,7 @@ export const theme = createTheme({
     Textarea: { defaultProps: { size: 'md' } },
     Autocomplete: { defaultProps: { size: 'md' } },
     MaskedDateInput: { defaultProps: { size: 'md' } },
+    TimePicker: { defaultProps: { size: 'md' } },
     RadioGroup: { defaultProps: { size: 'md' } },
   },
 });

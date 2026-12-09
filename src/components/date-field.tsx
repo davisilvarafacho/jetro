@@ -7,7 +7,8 @@ import 'dayjs/locale/pt-br'
 import classes from './date-field.module.css'
 
 // Campo de data "só dia" do sistema: dia, mês e ano digitados com teclado numérico (as barras já
-// ficam no lugar e o cursor pula sozinho), ou escolhidos num calendário com selects de mês e ano.
+// ficam no lugar e o cursor pula sozinho), ou escolhidos no calendário: clicar no título do mês
+// sobe para os meses do ano e, de novo, para os anos da década.
 // Trabalha com `YYYY-MM-DD`, como as datas do servidor; vazio é ''.
 
 const INCOMPLETE = 'incompleta'
@@ -76,7 +77,8 @@ export function DateField({ label, name, value, onChange, error, withAsterisk, d
       dayInputProps={{ style: { width: 'calc(3ch + 0.3em)' } }}
       monthInputProps={{ style: { width: 'calc(3ch + 0.3em)' } }}
       yearInputProps={{ style: { width: 'calc(4ch + 0.6em)' } }}
-      withNativeLevelSelect
+      // Sem `withNativeLevelSelect`: o dropdown do MaskedDateInput cancela o mousedown para manter o
+      // foco nos campos, e com isso os selects nativos de mês e ano nunca abriam.
       highlightToday
     />
   )
