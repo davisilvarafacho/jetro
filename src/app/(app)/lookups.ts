@@ -14,6 +14,7 @@ import {
   listGroupMembersPage,
   listGroupsPage,
   searchGroupOptions,
+  searchMinistryPeopleIds,
   type GroupMemberRow,
   type GroupOption,
   type GroupRow,
@@ -96,6 +97,11 @@ export async function loadServiceLoad(
 ): Promise<ServiceLoadItem[]> {
   await requireUser()
   return getServiceLoad(id.parse(memberId), loadExcept.parse(except))
+}
+
+export async function searchMinistryPeople(ministryId: number, search: string): Promise<number[]> {
+  await requireUser()
+  return searchMinistryPeopleIds(id.parse(ministryId), q.parse(search))
 }
 
 const courseSearch = z.object({ q, after: courseCursor })

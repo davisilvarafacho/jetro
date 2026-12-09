@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import Link from 'next/link'
 import { ActionIcon, Button, Loader, Table, Title, VisuallyHidden } from '@mantine/core'
-import { IconHeart, IconPencil, IconPlus } from '@tabler/icons-react'
+import { IconHeart, IconLayoutDashboard, IconPencil, IconPlus } from '@tabler/icons-react'
 import { PersonPill } from '@/components/person'
 import { fullName } from '@/lib/person-name'
 import { ListSearch } from '@/components/list-search'
@@ -102,6 +103,16 @@ export function MinistriesView({
                     <PersonPill name={fullName(m.leader)} />
                   </Table.Td>
                   <Table.Td className={classes.actions}>
+                    <ActionIcon
+                      component={Link}
+                      href={`/ministerios/${m.id}`}
+                      variant="subtle"
+                      className={classes.actionIcon}
+                      aria-label={`Ver painel de ${m.name}`}
+                      title="Painel"
+                    >
+                      <IconLayoutDashboard size={18} stroke={1.75} />
+                    </ActionIcon>
                     <ActionIcon
                       variant="subtle"
                       className={classes.actionIcon}

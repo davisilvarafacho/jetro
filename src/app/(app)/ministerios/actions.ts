@@ -67,6 +67,7 @@ export async function saveMinistry(
   }
 
   revalidatePath('/ministerios')
+  revalidatePath('/ministerios/[id]', 'page')
   revalidatePath('/membros')
   return { ok: true }
 }

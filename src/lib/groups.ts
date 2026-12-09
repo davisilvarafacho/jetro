@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { GROUP_ROLE, type AssignableRole } from '@/lib/group-roles'
 import type { GroupKind } from '@/lib/group-members'
 import { PAGE_SIZE, type Page } from '@/lib/pagination'
-import type { MemberCursor, PersonRef } from '@/lib/members'
+import { membersWhere, type MemberCursor, type PersonRef } from '@/lib/members'
 
 // Ministério e célula têm a mesma forma: nome único, líder e vínculos com papel. As consultas abaixo
 // servem aos dois; só muda a tabela.
@@ -129,4 +129,78 @@ export async function listGroupMembersPage(
     items: rows.slice(0, PAGE_SIZE).map((r) => ({ member: r.member, role: asRole(r.role) })),
     hasMore: rows.length > PAGE_SIZE,
   }
+}
+
+// Painel do ministério: cada pessoa com o papel aqui, a carga (mesma conta de getServiceLoad) e se
+// tem célula e parça.
+export type MinistryPanelPerson = PersonRef & {
+  role: 'lead' | 'serve' | 'attend'
+  load: number
+  hasCell: boolean
+  hasParca: boolean
+}
+export type MinistryPanelData = { ministry: GroupRow; people: MinistryPanelPerson[] }
+
+const careSelect = {
+  ...personRef.select,
+  parcaId: true,
+  cellLinks: { take: 1, select: { cellId: true } },
+  _count: {
+    select: {
+      ministerios: true,
+      celulas: true,
+      ministryLinks: { where: { role: GROUP_ROLE.SubLeader } },
+      cellLinks: { where: { role: GROUP_ROLE.SubLeader } },
+    },
+  },
+} as const
+
+export async function getMinistryPanel(id: number): Promise<MinistryPanelData | null> {
+  const ministry = await prisma.ministry.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      leader: { select: careSelect },
+      members: { select: { role: true, member: { select: careSelect } } },
+    },
+  })
+  if (!ministry) return null
+  type Row = typeof ministry.leader
+  const person = (m: Row, role: MinistryPanelPerson['role']): MinistryPanelPerson => ({
+    id: m.id,
+    firstName: m.firstName,
+    lastName: m.lastName,
+    role,
+    load: m._count.ministerios + m._count.celulas + m._count.ministryLinks + m._count.cellLinks,
+    hasCell: m.cellLinks.length > 0 || m._count.celulas > 0,
+    hasParca: m.parcaId !== null,
+  })
+  const { leader } = ministry
+  return {
+    ministry: {
+      id: ministry.id,
+      name: ministry.name,
+      leader: { id: leader.id, firstName: leader.firstName, lastName: leader.lastName },
+    },
+    // O líder também tem vínculo (role=1) no próprio grupo; entra uma vez só, como líder.
+    people: [
+      person(leader, 'lead'),
+      ...ministry.members
+        .filter((l) => l.member.id !== leader.id)
+        .map((l) => person(l.member, l.role === GROUP_ROLE.SubLeader ? 'serve' : 'attend')),
+    ],
+  }
+}
+
+// Busca do painel do ministério: ids de quem está no ministério e casa com `q` (nome, sobrenome ou
+// dígitos do CPF). Só os ids saem do servidor; o CPF nunca vai para a tela.
+export async function searchMinistryPeopleIds(ministryId: number, q: string): Promise<number[]> {
+  const rows = await prisma.member.findMany({
+    where: membersWhere({ q }, undefined, [
+      { OR: [{ ministryLinks: { some: { ministryId } } }, { ministerios: { some: { id: ministryId } } }] },
+    ]),
+    select: { id: true },
+  })
+  return rows.map((r) => r.id)
 }
