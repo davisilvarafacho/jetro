@@ -14,6 +14,7 @@ Sistema de cuidado pastoral da 8ª Igreja Presbiteriana de Belo Horizonte: mostr
 - **Escala:** rolagem infinita e seletores com busca no servidor.
 - **Ensino:** cursos, inscrições, aulas, chamada, linha do tempo de frequência, check-in público por QR Code e exportação da presença em CSV. A exclusão de professor de aula é bloqueada enquanto houver aulas vinculadas.
 - **Eventos e acontecimentos:** eventos com chamada (participou ou serviu) e painel de totais; histórico completo do membro numa tabela central de acontecimentos, com registro de fatos isolados.
+- **Configurações:** parâmetros de regra de negócio (código, descrição e valor) editáveis em `/configuracoes` e criados pelo `pnpm seed`, que nunca sobrescreve um valor ajustado. Hoje: meta e limite de perigo da carga de serviço.
 - **Identidade visual:** design system "Pastoral" documentado, em português.
 
 ## Tech Stack

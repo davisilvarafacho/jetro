@@ -6,19 +6,19 @@ import { IconAlertTriangle } from '@tabler/icons-react'
 import { loadServiceLoad } from '@/app/(app)/lookups'
 import type { GroupKind } from '@/lib/group-members'
 import type { ServiceLoadItem } from '@/lib/groups'
-import { LOAD_GOAL, loadLevel } from '@/lib/service-load'
+import { loadLevel, loadRanges, type LoadLimits } from '@/lib/service-load'
 import type { PersonRef } from '@/lib/members'
 import { fullName } from '@/lib/person-name'
 import classes from './service-load-warning.module.css'
 
 const LEVELS = [
-  { key: 'meta', label: 'Meta', range: '0–2' },
-  { key: 'aviso', label: 'Aviso', range: '3' },
-  { key: 'perigo', label: 'Perigo', range: '4+' },
+  { key: 'meta', label: 'Meta' },
+  { key: 'aviso', label: 'Aviso' },
+  { key: 'perigo', label: 'Perigo' },
 ] as const
 
 type As = 'lead' | 'serve'
-type Warning = { person: PersonRef; as: As; load: ServiceLoadItem[]; apply: () => void }
+type Warning = { person: PersonRef; as: As; load: ServiceLoadItem[]; limits: LoadLimits; apply: () => void }
 
 // `groupId` é o grupo em edição (null se é novo): não conta na carga atual da pessoa.
 export function useServiceLoadWarning(kind: GroupKind, groupId: number | null) {
@@ -26,22 +26,23 @@ export function useServiceLoadWarning(kind: GroupKind, groupId: number | null) {
 
   const confirm = useCallback(
     async (person: PersonRef, as: As, apply: () => void) => {
-      let load: ServiceLoadItem[]
+      let result: { items: ServiceLoadItem[]; limits: LoadLimits }
       try {
-        load = await loadServiceLoad(person.id, groupId === null ? undefined : { kind, id: groupId })
+        result = await loadServiceLoad(person.id, groupId === null ? undefined : { kind, id: groupId })
       } catch {
         // É só um aviso: sem conseguir contar, a mudança segue.
         apply()
         return
       }
-      if (loadLevel(load.length + 1) === 'meta') apply()
-      else setWarning({ person, as, load, apply })
+      const { items: load, limits } = result
+      if (loadLevel(load.length + 1, limits) === 'meta') apply()
+      else setWarning({ person, as, load, limits, apply })
     },
     [kind, groupId],
   )
 
   const level = warning ? warning.load.length + 1 : 0
-  const danger = loadLevel(level) === 'perigo'
+  const danger = warning !== null && loadLevel(level, warning.limits) === 'perigo'
   const first = warning?.person.firstName ?? ''
   const verb = warning?.as === 'lead' ? 'Liderar' : 'Servir'
 
@@ -69,11 +70,14 @@ export function useServiceLoadWarning(kind: GroupKind, groupId: number | null) {
         <>
           <p className={classes.text}>
             Com mais {kind === 'ministry' ? 'este ministério' : 'esta célula'}, {fullName(warning.person)} passa a
-            liderar ou servir em <b>{level} grupos</b>, entre ministérios e células. A meta é até {LOAD_GOAL}.
+            liderar ou servir em <b>{level} grupos</b>, entre ministérios e células. A meta é até {warning.limits.goal}.
           </p>
 
           <ol className={classes.scale} aria-label="Níveis de carga">
             {LEVELS.map((l) => {
+              const range = loadRanges(warning.limits)[l.key]
+              // Sem número entre a meta e o perigo, o degrau "Aviso" não existe.
+              if (range === null) return null
               const current = (l.key === 'aviso' && !danger) || (l.key === 'perigo' && danger)
               return (
                 <li
@@ -82,7 +86,7 @@ export function useServiceLoadWarning(kind: GroupKind, groupId: number | null) {
                   aria-current={current ? 'step' : undefined}
                 >
                   <b>{l.label}</b>
-                  <span>{l.range}</span>
+                  <span>{range}</span>
                 </li>
               )
             })}

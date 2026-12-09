@@ -7,7 +7,7 @@ import { notifications } from '@mantine/notifications'
 import { IconSearch } from '@tabler/icons-react'
 import { Initials } from '@/components/person'
 import type { MinistryPanelPerson } from '@/lib/groups'
-import { LOAD_GOAL, loadLevel, type LoadLevel } from '@/lib/service-load'
+import { loadLevel, type LoadLevel, type LoadLimits } from '@/lib/service-load'
 import { fullName } from '@/lib/person-name'
 import { searchMinistryPeople } from '../../lookups'
 import panel from '../../membros/[id]/member-panel.module.css'
@@ -98,10 +98,12 @@ export function PeopleViews({
   ministryId,
   participants,
   team,
+  limits,
 }: {
   ministryId: number
   participants: MinistryPanelPerson[]
   team: MinistryPanelPerson[]
+  limits: LoadLimits
 }) {
   const [query, setQuery] = useState('')
   // Ids que casaram com a última busca respondida pelo servidor (o CPF não vem para a tela).
@@ -136,10 +138,10 @@ export function PeopleViews({
   )
   const foundTeam = useMemo(() => (active ? team.filter((p) => active.ids.has(p.id)) : team), [active, team])
   const shownTeam = useMemo(
-    () => (levels.length ? foundTeam.filter((p) => levels.includes(loadLevel(p.load))) : foundTeam),
-    [foundTeam, levels],
+    () => (levels.length ? foundTeam.filter((p) => levels.includes(loadLevel(p.load, limits))) : foundTeam),
+    [foundTeam, levels, limits],
   )
-  const count = (key: LoadLevel) => foundTeam.filter((p) => loadLevel(p.load) === key).length
+  const count = (key: LoadLevel) => foundTeam.filter((p) => loadLevel(p.load, limits) === key).length
   const toggle = (key: LoadLevel) =>
     setLevels((ls) => (ls.includes(key) ? ls.filter((l) => l !== key) : [...ls, key]))
   const searchKey = active?.q ?? ''
@@ -191,7 +193,7 @@ export function PeopleViews({
 
       <Tabs.Panel value="equipe" className={classes.panelBody}>
         <div className={classes.toolbar}>
-          <p className={classes.hint}>Quantos grupos cada um lidera ou serve no total. A meta é até {LOAD_GOAL}.</p>
+          <p className={classes.hint}>Quantos grupos cada um lidera ou serve no total. A meta é até {limits.goal}.</p>
           <div className={classes.filters} role="group" aria-label="Filtrar equipe por carga">
             {LEVELS.map((l) => (
               <button
@@ -215,7 +217,7 @@ export function PeopleViews({
           empty={(!foundTeam.length && noMatch) || 'Ninguém da equipe neste nível de carga.'}
         >
           {(p) => {
-            const level = loadLevel(p.load)
+            const level = loadLevel(p.load, limits)
             return (
               <>
                 <span className={panel.num}>{groups(p.load)}</span>

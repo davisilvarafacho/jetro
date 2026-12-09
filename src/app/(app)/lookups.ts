@@ -24,6 +24,8 @@ import { listMemberHistoryPage, type HistoryItem } from '@/lib/history'
 import { listAttendancePage, listLessonsPage, type LessonRow } from '@/lib/lessons'
 import { searchMemberOptions, type PersonOption, type PersonRef } from '@/lib/members'
 import type { Page } from '@/lib/pagination'
+import { getLoadLimits } from '@/lib/parameters'
+import type { LoadLimits } from '@/lib/service-load'
 import { requireUser } from '@/lib/session'
 import { getMemberTimeline, type MemberTimeline } from '@/lib/timeline'
 
@@ -94,9 +96,13 @@ const loadExcept = z.object({ kind, id }).optional()
 export async function loadServiceLoad(
   memberId: number,
   except?: z.input<typeof loadExcept>,
-): Promise<ServiceLoadItem[]> {
+): Promise<{ items: ServiceLoadItem[]; limits: LoadLimits }> {
   await requireUser()
-  return getServiceLoad(id.parse(memberId), loadExcept.parse(except))
+  const [items, limits] = await Promise.all([
+    getServiceLoad(id.parse(memberId), loadExcept.parse(except)),
+    getLoadLimits(),
+  ])
+  return { items, limits }
 }
 
 export async function searchMinistryPeople(ministryId: number, search: string): Promise<number[]> {

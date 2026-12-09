@@ -3,6 +3,7 @@ import { fakerPT_BR as faker } from '@faker-js/faker'
 import { isValidCpf } from '../src/lib/cpf'
 import { GROUP_ROLE } from '../src/lib/group-roles'
 import { MEMBER_POSITION } from '../src/lib/member-positions'
+import { PARAMETERS } from '../src/lib/parameters'
 import { prisma } from '../src/lib/prisma'
 
 const MEMBERS = { min: 10_000, max: 15_000 }
@@ -26,6 +27,12 @@ function uniqueCpfs(count: number, taken: Set<string>): string[] {
 }
 function chunks<T>(items: T[]): T[][] { const out: T[][] = []; for (let i = 0; i < items.length; i += CHUNK) out.push(items.slice(i, i + CHUNK)); return out }
 function uniqueName(base: string, taken: Set<string>): string { let name = base; for (let n = 2; taken.has(name); n++) name = `${base} ${n}`; taken.add(name); return name }
+
+// Cria os parâmetros que faltam e atualiza só a descrição dos que existem: o valor ajustado pelo usuário fica.
+async function seedParameters() {
+  for (const p of PARAMETERS) await prisma.parameter.upsert({ where: { code: p.code }, create: { code: p.code, description: p.description, value: p.defaultValue }, update: { description: p.description } })
+  console.log(`Parâmetros: ${PARAMETERS.length} conferidos`)
+}
 
 async function seedMembersAndGroups() {
   const memberCount = await prisma.member.count()
@@ -71,5 +78,5 @@ async function seedTeaching() {
   console.log(`Ensino: ${courses.length} cursos, ${lessons.length} aulas, ${enrollments.length} inscrições, ${attendance.length} presenças`)
 }
 
-async function main() { await seedMembersAndGroups(); await seedPositions(); await seedTeaching() }
+async function main() { await seedParameters(); await seedMembersAndGroups(); await seedPositions(); await seedTeaching() }
 main().catch((error) => { console.error(error instanceof Error ? error.message : error); process.exit(1) }).finally(() => prisma.$disconnect())

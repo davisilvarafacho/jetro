@@ -10,6 +10,7 @@ import {
   IconConfetti,
   IconLogout,
   IconSchool,
+  IconSettings,
   IconUsers,
   IconUsersGroup,
 } from '@tabler/icons-react'
@@ -24,6 +25,7 @@ const links = [
   { href: '/cursos', label: 'Cursos', icon: <IconSchool size={21} stroke={1.75} /> },
   { href: '/aulas', label: 'Aulas', icon: <IconCalendarEvent size={21} stroke={1.75} /> },
   { href: '/eventos', label: 'Eventos', icon: <IconConfetti size={21} stroke={1.75} /> },
+  { href: '/configuracoes', label: 'Configurações', icon: <IconSettings size={21} stroke={1.75} /> },
 ]
 
 function initials(name: string) {

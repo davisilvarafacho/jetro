@@ -12,7 +12,8 @@ import {
 } from '@tabler/icons-react'
 import { PersonPill } from '@/components/person'
 import { getMinistryPanel, type MinistryPanelPerson } from '@/lib/groups'
-import { LOAD_GOAL, loadLevel } from '@/lib/service-load'
+import { getLoadLimits } from '@/lib/parameters'
+import { loadLevel } from '@/lib/service-load'
 import { fullName } from '@/lib/person-name'
 import panel from '../../membros/[id]/member-panel.module.css'
 import { EditMinistryButton } from './edit-ministry-button'
@@ -54,7 +55,7 @@ export default async function MinistryPanelPage({ params }: PageProps<'/minister
   const { id: rawId } = await params
   const id = /^\d+$/.test(rawId) ? Number(rawId) : NaN
   if (!Number.isSafeInteger(id)) notFound()
-  const data = await getMinistryPanel(id)
+  const [data, limits] = await Promise.all([getMinistryPanel(id), getLoadLimits()])
   if (!data) notFound()
 
   const { ministry } = data
@@ -65,8 +66,8 @@ export default async function MinistryPanelPage({ params }: PageProps<'/minister
   const byName = (a: MinistryPanelPerson, b: MinistryPanelPerson) => fullName(a).localeCompare(fullName(b), 'pt-BR')
 
   // Sobrecarga vale para todos do ministério: quem só frequenta aqui pode estar servindo demais fora.
-  const overloaded = all.filter((p) => loadLevel(p.load) !== 'meta').sort((a, b) => b.load - a.load || byName(a, b))
-  const danger = overloaded.filter((p) => loadLevel(p.load) === 'perigo').length
+  const overloaded = all.filter((p) => loadLevel(p.load, limits) !== 'meta').sort((a, b) => b.load - a.load || byName(a, b))
+  const danger = overloaded.filter((p) => loadLevel(p.load, limits) === 'perigo').length
   const roleOrder = { lead: 0, serve: 1, attend: 2 }
   const team = all
     .filter((p) => p.role !== 'attend')
@@ -123,7 +124,7 @@ export default async function MinistryPanelPage({ params }: PageProps<'/minister
                 : `${overloaded.length} pessoas deste ministério estão sobrecarregadas`}
             </p>
             <p className={panel.loadText}>
-              Lideram ou servem em mais de {LOAD_GOAL} grupos, entre ministérios e células. Vale conversar antes de
+              Lideram ou servem em mais de {limits.goal} grupos, entre ministérios e células. Vale conversar antes de
               pedir mais.
             </p>
             <div className={classes.loadPeople}>
@@ -186,7 +187,7 @@ export default async function MinistryPanelPage({ params }: PageProps<'/minister
         </ul>
       </section>
 
-      <PeopleViews ministryId={ministry.id} participants={participants} team={team} />
+      <PeopleViews ministryId={ministry.id} participants={participants} team={team} limits={limits} />
     </>
   )
 }

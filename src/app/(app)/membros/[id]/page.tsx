@@ -16,7 +16,8 @@ import { formatCpf } from '@/lib/cpf'
 import { GROUP_ROLE } from '@/lib/group-roles'
 import { listMemberHistoryPage } from '@/lib/history'
 import { getMemberPanel, type PanelGroup, type PanelParticipation } from '@/lib/members'
-import { LOAD_GOAL, loadLevel } from '@/lib/service-load'
+import { getLoadLimits } from '@/lib/parameters'
+import { loadLevel } from '@/lib/service-load'
 import { fullName } from '@/lib/person-name'
 import { EditMemberButton } from './edit-member-button'
 import { HistorySection } from './history-section'
@@ -157,7 +158,7 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
   const { id: rawId } = await params
   const id = /^\d+$/.test(rawId) ? Number(rawId) : NaN
   if (!Number.isSafeInteger(id)) notFound()
-  const [panel, history] = await Promise.all([getMemberPanel(id), listMemberHistoryPage(id)])
+  const [panel, history, limits] = await Promise.all([getMemberPanel(id), listMemberHistoryPage(id), getLoadLimits()])
   if (!panel) notFound()
 
   const { member, leads, peopleLed, parcaOf } = panel
@@ -172,7 +173,7 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
   ]
   const links = leads.length + serves.length + attends.length
   const serviceLoad = leads.length + serves.length
-  const level = loadLevel(serviceLoad)
+  const level = loadLevel(serviceLoad, limits)
   const leaderDetail = (g: Participation) => (
     <>
       Líder
@@ -259,7 +260,7 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
             </p>
             <p className={classes.loadText}>
               {member.firstName} lidera ou serve em <b>{serviceLoad} grupos</b>, entre ministérios e células. A
-              meta é até {LOAD_GOAL}.
+              meta é até {limits.goal}.
             </p>
           </div>
         </div>
