@@ -257,8 +257,8 @@ export function countMembers(): Promise<number> {
 }
 
 // Onde o seletor procura quem já está vinculado: membros de um grupo, inscritos num curso ou
-// presentes numa aula.
-export type LinkTarget = { kind: GroupKind | 'enrollment' | 'attendance'; id: number }
+// presentes numa aula ou num evento.
+export type LinkTarget = { kind: GroupKind | 'enrollment' | 'attendance' | 'event'; id: number }
 
 export type MemberOptionQuery = {
   q: string
@@ -284,7 +284,9 @@ async function linkedAmong(ids: number[], target: LinkTarget): Promise<Set<numbe
         ? await prisma.cellMember.findMany({ where: { cellId: target.id, memberId }, select })
         : target.kind === 'enrollment'
           ? await prisma.courseEnrollment.findMany({ where: { courseId: target.id, memberId }, select })
-          : await prisma.lessonAttendance.findMany({ where: { lessonId: target.id, memberId }, select })
+          : target.kind === 'attendance'
+            ? await prisma.lessonAttendance.findMany({ where: { lessonId: target.id, memberId }, select })
+            : await prisma.occurrence.findMany({ where: { eventId: target.id, memberId }, select })
   return new Set(rows.map((r) => r.memberId))
 }
 

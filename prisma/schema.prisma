@@ -49,6 +49,7 @@ model Member {
   enrollments    CourseEnrollment[]
   lessonsTaught  Lesson[]
   attendances    LessonAttendance[]
+  occurrences    Occurrence[]
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 }
@@ -139,4 +140,42 @@ model LessonAttendance {
 
   @@id([lessonId, memberId])
   @@index([memberId])
+}
+
+model Event {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String?
+  // Data "só dia" e hora `HH:MM` sempre separadas (regra do sistema).
+  date        DateTime
+  time        String
+  occurrences Occurrence[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([date, time, id])
+}
+
+// Tabela central de acontecimentos do membro: presença em evento (kind 1) ou fato isolado (kind 2).
+// Cada origem tem sua chave opcional; na migração ao Django vira generic foreign key.
+model Occurrence {
+  id          Int      @id @default(autoincrement())
+  kind        Int
+  memberId    Int
+  member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  eventId     Int?
+  event       Event?   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  // Só em evento: 1 = serviu, 2 = participou.
+  role        Int?
+  // Só no fato isolado (texto livre).
+  title       String?
+  description String?
+  // No de evento, cópias da data e da hora do evento, para cada linha se bastar num relatório.
+  date        DateTime
+  time        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([eventId, memberId])
+  @@index([memberId, date, time, id])
 }

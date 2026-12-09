@@ -8,6 +8,7 @@ import {
   type CourseOption,
   type CourseRow,
 } from '@/lib/courses'
+import { listEventCallPage, listEventsPage, type EventCallRow, type EventRow } from '@/lib/events'
 import {
   getServiceLoad,
   listGroupMembersPage,
@@ -18,6 +19,7 @@ import {
   type GroupRow,
   type ServiceLoadItem,
 } from '@/lib/groups'
+import { listMemberHistoryPage, type HistoryItem } from '@/lib/history'
 import { listAttendancePage, listLessonsPage, type LessonRow } from '@/lib/lessons'
 import { searchMemberOptions, type PersonOption, type PersonRef } from '@/lib/members'
 import type { Page } from '@/lib/pagination'
@@ -34,13 +36,21 @@ const memberCursor = z.object({ firstName: z.string(), lastName: z.string(), id 
 const groupCursor = z.object({ name: z.string() }).optional()
 const courseCursor = z.object({ name: z.string() }).optional()
 const lessonCursor = z.object({ date: z.string(), id }).optional()
+const eventCursor = z.object({ id }).optional()
+const historyCursor = z
+  .object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+    id,
+  })
+  .optional()
 
 const memberSearch = z.object({
   q,
   after: memberCursor,
   // O rascunho de uma chamada pode passar de 200 adições, por isso o limite é maior.
   excludeIds: z.array(id).max(1000).optional(),
-  linkedTo: z.object({ kind: z.enum(['ministry', 'cell', 'enrollment', 'attendance']), id }).optional(),
+  linkedTo: z.object({ kind: z.enum(['ministry', 'cell', 'enrollment', 'attendance', 'event']), id }).optional(),
 })
 
 export async function searchMembers(params: z.input<typeof memberSearch>): Promise<Page<PersonOption>> {
@@ -123,6 +133,30 @@ export async function loadAttendance(
 ): Promise<Page<PersonRef>> {
   await requireUser()
   return listAttendancePage(id.parse(lessonId), memberCursor.parse(after))
+}
+
+export async function loadEvents(
+  search: string,
+  after?: z.input<typeof eventCursor>,
+): Promise<Page<EventRow>> {
+  await requireUser()
+  return listEventsPage(q.parse(search), eventCursor.parse(after))
+}
+
+export async function loadEventCall(
+  eventId: number,
+  after?: z.input<typeof memberCursor>,
+): Promise<Page<EventCallRow>> {
+  await requireUser()
+  return listEventCallPage(id.parse(eventId), memberCursor.parse(after))
+}
+
+export async function loadMemberHistory(
+  memberId: number,
+  after?: z.input<typeof historyCursor>,
+): Promise<Page<HistoryItem>> {
+  await requireUser()
+  return listMemberHistoryPage(id.parse(memberId), historyCursor.parse(after))
 }
 
 export async function loadTimeline(courseId: number, memberId: number): Promise<MemberTimeline> {

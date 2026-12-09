@@ -7,7 +7,7 @@ import classes from './resizable-drawer.module.css'
 // Drawers de formulário (sempre à direita) com largura ajustável pela borda esquerda, em telas de
 // notebook para cima. Cada módulo guarda a sua largura no localStorage.
 
-export type DrawerModule = 'membros' | 'ministerios' | 'celulas' | 'cursos' | 'aulas'
+export type DrawerModule = 'membros' | 'ministerios' | 'celulas' | 'cursos' | 'aulas' | 'eventos'
 
 const DEFAULT_WIDTH = 520
 const MIN_WIDTH = 440

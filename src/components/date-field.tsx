@@ -19,12 +19,13 @@ type Props = {
   onChange: (value: string) => void
   error?: string
   withAsterisk?: boolean
+  disabled?: boolean
   // `YYYY-MM-DD`
   minDate?: string
   maxDate?: string
 }
 
-export function DateField({ label, name, value, onChange, error, withAsterisk, minDate, maxDate }: Props) {
+export function DateField({ label, name, value, onChange, error, withAsterisk, disabled, minDate, maxDate }: Props) {
   // Dia e mês digitados sem o ano não formam uma data: o componente devolve vazio e, num campo
   // opcional, o que a pessoa digitou sumiria sem aviso. Marca o campo e envia um valor que o
   // servidor recusa como data inválida.
@@ -39,6 +40,7 @@ export function DateField({ label, name, value, onChange, error, withAsterisk, m
       label={label}
       name={name}
       withAsterisk={withAsterisk}
+      disabled={disabled}
       value={value || null}
       onChange={(next) => {
         setIncomplete(false)

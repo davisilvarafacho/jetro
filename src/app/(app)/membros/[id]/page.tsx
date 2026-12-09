@@ -13,10 +13,12 @@ import {
 import { Initials, PersonPill } from '@/components/person'
 import { formatCpf } from '@/lib/cpf'
 import { GROUP_ROLE } from '@/lib/group-roles'
+import { listMemberHistoryPage } from '@/lib/history'
 import { getMemberPanel, type PanelGroup, type PanelParticipation } from '@/lib/members'
 import { LOAD_GOAL, loadLevel } from '@/lib/service-load'
 import { fullName } from '@/lib/person-name'
 import { EditMemberButton } from './edit-member-button'
+import { HistorySection } from './history-section'
 import classes from './member-panel.module.css'
 
 const people = (n: number) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`
@@ -154,7 +156,7 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
   const { id: rawId } = await params
   const id = /^\d+$/.test(rawId) ? Number(rawId) : NaN
   if (!Number.isSafeInteger(id)) notFound()
-  const panel = await getMemberPanel(id)
+  const [panel, history] = await Promise.all([getMemberPanel(id), listMemberHistoryPage(id)])
   if (!panel) notFound()
 
   const { member, leads, peopleLed, parcaOf } = panel
@@ -347,6 +349,13 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
           <p className={classes.empty}>Ninguém tem {member.firstName} como parça ainda.</p>
         )}
       </Section>
+
+      <HistorySection
+        memberId={member.id}
+        firstName={member.firstName}
+        initial={history.items}
+        initialHasMore={history.hasMore}
+      />
     </>
   )
 }

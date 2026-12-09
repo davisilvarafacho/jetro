@@ -1,0 +1,5 @@
+/* "Participou" não cabe na largura do papel dos grupos ("Sublíder"/"Membro"). */
+.role {
+  width: 150px;
+  flex: none;
+}

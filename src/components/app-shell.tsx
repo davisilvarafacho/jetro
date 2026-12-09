@@ -7,6 +7,7 @@ import { AppShell as MantineAppShell, Avatar, Button, NavLink } from '@mantine/c
 import {
   IconBuildingChurch,
   IconCalendarEvent,
+  IconConfetti,
   IconLogout,
   IconSchool,
   IconUsers,
@@ -22,6 +23,7 @@ const links = [
   { href: '/celulas', label: 'Células', icon: <IconUsersGroup size={21} stroke={1.75} /> },
   { href: '/cursos', label: 'Cursos', icon: <IconSchool size={21} stroke={1.75} /> },
   { href: '/aulas', label: 'Aulas', icon: <IconCalendarEvent size={21} stroke={1.75} /> },
+  { href: '/eventos', label: 'Eventos', icon: <IconConfetti size={21} stroke={1.75} /> },
 ]
 
 function initials(name: string) {
