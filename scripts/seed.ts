@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { fakerPT_BR as faker } from '@faker-js/faker'
 import { isValidCpf } from '../src/lib/cpf'
 import { GROUP_ROLE } from '../src/lib/group-roles'
+import { MEMBER_POSITION } from '../src/lib/member-positions'
 import { prisma } from '../src/lib/prisma'
 
 const MEMBERS = { min: 10_000, max: 15_000 }
@@ -42,6 +43,15 @@ async function seedMembersAndGroups() {
   console.log(`Membros: ${data.length} criados; grupos-base populados`)
 }
 
+async function seedPositions() {
+  const withPosition = await prisma.member.count({ where: { position: { not: MEMBER_POSITION.Member } } })
+  if (withPosition) { console.log(`pulando cargos (${withPosition} membros já com cargo)`); return }
+  const ids = (await prisma.member.findMany({ select: { id: true }, orderBy: { id: 'asc' }, take: 8 })).map((m) => m.id)
+  const pastors = await prisma.member.updateMany({ where: { id: { in: ids.slice(0, 3) } }, data: { position: MEMBER_POSITION.Pastor } })
+  const elders = await prisma.member.updateMany({ where: { id: { in: ids.slice(3, 8) } }, data: { position: MEMBER_POSITION.Elder } })
+  console.log(`Cargos: ${pastors.count} pastores, ${elders.count} presbíteros`)
+}
+
 async function seedTeaching() {
   const memberIds = (await prisma.member.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((m) => m.id)
   if (!memberIds.length) return
@@ -61,5 +71,5 @@ async function seedTeaching() {
   console.log(`Ensino: ${courses.length} cursos, ${lessons.length} aulas, ${enrollments.length} inscrições, ${attendance.length} presenças`)
 }
 
-async function main() { await seedMembersAndGroups(); await seedTeaching() }
+async function main() { await seedMembersAndGroups(); await seedPositions(); await seedTeaching() }
 main().catch((error) => { console.error(error instanceof Error ? error.message : error); process.exit(1) }).finally(() => prisma.$disconnect())

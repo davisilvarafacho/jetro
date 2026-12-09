@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { fullName } from '@/lib/person-name'
 import type { GroupKind } from '@/lib/group-members'
 import { GROUP_ROLE, type AssignableRole } from '@/lib/group-roles'
+import { isMemberPosition, MEMBER_POSITION, type MemberPosition } from '@/lib/member-positions'
 
 // fullName vive em person-name.ts para componentes de cliente usarem sem puxar o Prisma.
 export { fullName }
@@ -33,6 +34,8 @@ export type MemberRow = {
   married: boolean | null
   hasChildren: boolean | null
   notes: string | null
+  // Cargo na igreja: 1 membro, 2 pastor, 3 presbítero (member-positions.ts).
+  position: MemberPosition
   parca: PersonRef | null
   // Liderança vem de Ministry.leaderId / Cell.leaderId (fonte da verdade), não dos vínculos role=1.
   leads: { kind: GroupKind; id: number; name: string }[]
@@ -70,6 +73,7 @@ const memberSelect = {
   married: true,
   hasChildren: true,
   notes: true,
+  position: true,
   parca: personRef,
   ministerios: { select: { id: true, name: true } },
   celulas: { select: { id: true, name: true } },
@@ -107,6 +111,7 @@ function toMemberRow({
 }: MemberRecord): MemberRow {
   return {
     ...m,
+    position: isMemberPosition(m.position) ? m.position : MEMBER_POSITION.Member,
     birthDate: birthDate && toDateOnly(birthDate),
     conversionDate: conversionDate && toDateOnly(conversionDate),
     leads: sortGroups([

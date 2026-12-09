@@ -17,6 +17,7 @@ import { GroupKindMark } from '@/components/group-kind-mark'
 import { Initials, PersonPill } from '@/components/person'
 import { obscureCpf } from '@/lib/cpf'
 import { GROUP_ROLE } from '@/lib/group-roles'
+import { positionLabel } from '@/lib/member-positions'
 import { fullName } from '@/lib/person-name'
 import type { MemberRow } from '@/lib/members'
 import { useInfiniteList } from '@/lib/use-infinite-list'
@@ -123,6 +124,7 @@ export function MembersView({ initial, initialHasMore, q, total }: Props) {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Membro</Table.Th>
+                <Table.Th>Cargo</Table.Th>
                 <Table.Th>Parça</Table.Th>
                 <Table.Th>Lidera</Table.Th>
                 <Table.Th>Participa</Table.Th>
@@ -145,6 +147,7 @@ export function MembersView({ initial, initialHasMore, q, total }: Props) {
                         </div>
                       </div>
                     </Table.Td>
+                    <Table.Td>{positionLabel(m.position)}</Table.Td>
                     <Table.Td>
                       {m.parca ? (
                         <PersonPill name={fullName(m.parca)} />

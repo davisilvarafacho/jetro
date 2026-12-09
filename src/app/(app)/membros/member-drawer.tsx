@@ -1,7 +1,7 @@
 'use client'
 
 import { startTransition, useActionState, useCallback, useMemo, useRef, useState } from 'react'
-import { Button, Drawer } from '@mantine/core'
+import { Button, Drawer, Select } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   MemberDataFields,
@@ -17,6 +17,7 @@ import { fullName, personDetail } from '@/lib/person-name'
 import type { GroupOption } from '@/lib/groups'
 import type { MemberDataField } from '@/lib/member-data'
 import type { MemberRow, PersonRef } from '@/lib/members'
+import { MEMBER_POSITION, MEMBER_POSITIONS, positionLabel } from '@/lib/member-positions'
 import { maskPhone } from '@/lib/phone'
 import { useFocusFirstError } from '@/lib/use-focus-first-error'
 import { searchGroups, searchMembers } from '../lookups'
@@ -52,6 +53,7 @@ const personValue = (p: PersonRef) => String(p.id)
 const personLabel = (p: PersonRef) => fullName(p)
 const groupValue = (g: GroupOption) => String(g.id)
 const groupLabel = (g: GroupOption) => g.name
+const POSITION_OPTIONS = MEMBER_POSITIONS.map((p) => ({ value: String(p), label: positionLabel(p) }))
 
 // Busca de ministérios ou células para o seletor, sem os que a pessoa (selfId) lidera.
 const groupFetcher =
@@ -77,6 +79,7 @@ function MemberForm({ member, onClose }: FormProps) {
   // Campos controlados: o estado é a fonte da verdade do formulário.
   const [data, setData] = useState(() => memberData(member))
   const [parca, setParca] = useState<PersonRef | null>(member?.parca ?? null)
+  const [position, setPosition] = useState(() => String(member?.position ?? MEMBER_POSITION.Member))
   // Participação: só os vínculos de sublíder/membro; os grupos que a pessoa lidera ficam de fora.
   const participating = (kind: 'ministry' | 'cell') =>
     member?.participates.filter((g) => g.kind === kind).map(({ id, name }) => ({ id, name })) ?? []
@@ -124,6 +127,22 @@ function MemberForm({ member, onClose }: FormProps) {
       {member && <input type="hidden" name="id" value={member.id} />}
       <div className={classes.fields}>
         <MemberDataFields values={data} onChange={changeData} errorFor={errorFor} withConversionDate />
+        <div className={classes.group}>
+          <h3 className={classes.groupTitle}>Igreja</h3>
+          <Select
+            label="Cargo"
+            name="position"
+            required
+            data={POSITION_OPTIONS}
+            value={position}
+            onChange={(value) => {
+              setPosition(value ?? '')
+              touch('position')
+            }}
+            error={errorFor('position')}
+            allowDeselect={false}
+          />
+        </div>
         <div className={classes.group}>
           <h3 className={classes.groupTitle}>Cuidado</h3>
           <RemoteSelect

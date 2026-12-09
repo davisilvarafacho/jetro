@@ -20,6 +20,8 @@ model Member {
   cpf            String             @unique
   firstName      String
   lastName       String
+  // Cargo: 1 = membro, 2 = pastor, 3 = presbítero (src/lib/member-positions.ts).
+  position       Int                @default(1)
   // Telefone é obrigatório nos formulários, mas fica opcional no banco: membros antigos não têm.
   // Só dígitos (DDD + número).
   phone          String?

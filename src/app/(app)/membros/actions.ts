@@ -16,11 +16,12 @@ import {
   type MembersPage,
 } from '@/lib/members'
 import { fieldErrors, parseMemberData, type MemberDataField } from '@/lib/member-data'
+import { isMemberPosition } from '@/lib/member-positions'
 import { fullName } from '@/lib/person-name'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/session'
 
-type Field = MemberDataField | 'parcaId'
+type Field = MemberDataField | 'parcaId' | 'position'
 export type MemberFormState = { ok?: boolean; errors?: Partial<Record<Field, string>> }
 
 function optionalId(value: FormDataEntryValue | null): number | null {
@@ -75,6 +76,7 @@ export async function saveMember(
 
   const id = optionalId(formData.get('id'))
   const parcaId = optionalId(formData.get('parcaId'))
+  const position = Number(formData.get('position'))
   const ministryIds = parseIds(formData.get('ministryIds'))
   const cellIds = parseIds(formData.get('cellIds'))
 
@@ -82,6 +84,7 @@ export async function saveMember(
   const errors: Partial<Record<Field, string>> = parsed.success ? {} : fieldErrors(parsed.error)
 
   if (id !== null && parcaId === id) errors.parcaId = 'Um membro não pode ser parça de si mesmo'
+  if (!isMemberPosition(position)) errors.position = 'Escolha o cargo'
 
   if (parsed.success && !errors.cpf) {
     const other = await prisma.member.findUnique({
@@ -93,7 +96,7 @@ export async function saveMember(
 
   if (Object.keys(errors).length > 0 || !parsed.success) return { errors }
 
-  const data = { ...parsed.data, parcaId }
+  const data = { ...parsed.data, parcaId, position }
   try {
     await prisma.$transaction(async (tx) => {
       const saved =
