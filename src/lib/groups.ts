@@ -9,8 +9,10 @@ import type { MemberCursor, PersonRef } from '@/lib/members'
 // servem aos dois; só muda a tabela.
 export type GroupRow = { id: number; name: string; leader: PersonRef }
 export type GroupOption = { id: number; name: string }
-// Nome é único, então basta para marcar "daqui em diante" na ordem por nome.
+// Cursor das buscas e seletores ordenados por nome.
 export type GroupCursor = { name: string }
+// Cursor dos grids principais, ordenados pelo ID mais recente.
+export type GroupGridCursor = { id: number }
 
 const personRef = { select: { id: true, firstName: true, lastName: true } } as const
 
@@ -18,14 +20,14 @@ const personRef = { select: { id: true, firstName: true, lastName: true } } as c
 export async function listGroupsPage(
   kind: GroupKind,
   q: string,
-  after?: GroupCursor,
+  after?: GroupGridCursor,
 ): Promise<Page<GroupRow>> {
   const and: (Prisma.MinistryWhereInput & Prisma.CellWhereInput)[] = []
   if (q.trim()) and.push({ name: { contains: q.trim() } })
-  if (after) and.push({ name: { gt: after.name } })
+  if (after) and.push({ id: { lt: after.id } })
   const args = {
     where: { AND: and },
-    orderBy: { name: 'asc' as const },
+    orderBy: { id: 'desc' as const },
     take: PAGE_SIZE + 1,
     select: { id: true, name: true, leader: personRef },
   }

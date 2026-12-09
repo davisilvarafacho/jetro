@@ -29,7 +29,7 @@ export function CoursesView({
 
   // Rolagem infinita: o próximo lote vem do servidor, 25 por vez.
   const fetchPage = useCallback(
-    (last: CourseRow | null) => loadCourses(q, last ? { name: last.name } : undefined),
+    (last: CourseRow | null) => loadCourses(q, last ? { id: last.id } : undefined),
     [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({

@@ -34,8 +34,10 @@ const id = z.number().int().positive()
 const q = z.string().max(100)
 const memberCursor = z.object({ firstName: z.string(), lastName: z.string(), id }).optional()
 const groupCursor = z.object({ name: z.string() }).optional()
+const groupGridCursor = z.object({ id }).optional()
 const courseCursor = z.object({ name: z.string() }).optional()
-const lessonCursor = z.object({ date: z.string(), id }).optional()
+const courseGridCursor = z.object({ id }).optional()
+const lessonCursor = z.object({ id }).optional()
 const eventCursor = z.object({ id }).optional()
 const historyCursor = z
   .object({
@@ -71,10 +73,10 @@ export async function searchGroups(
 export async function loadGroups(
   groupKind: z.input<typeof kind>,
   search: string,
-  after?: z.input<typeof groupCursor>,
+  after?: z.input<typeof groupGridCursor>,
 ): Promise<Page<GroupRow>> {
   await requireUser()
-  return listGroupsPage(kind.parse(groupKind), q.parse(search), groupCursor.parse(after))
+  return listGroupsPage(kind.parse(groupKind), q.parse(search), groupGridCursor.parse(after))
 }
 
 export async function loadGroupMembers(
@@ -105,10 +107,10 @@ export async function searchCourses(params: z.input<typeof courseSearch>): Promi
 
 export async function loadCourses(
   search: string,
-  after?: z.input<typeof courseCursor>,
+  after?: z.input<typeof courseGridCursor>,
 ): Promise<Page<CourseRow>> {
   await requireUser()
-  return listCoursesPage(q.parse(search), courseCursor.parse(after))
+  return listCoursesPage(q.parse(search), courseGridCursor.parse(after))
 }
 
 export async function loadEnrolled(

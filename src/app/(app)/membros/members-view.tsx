@@ -50,7 +50,7 @@ export function MembersView({ initial, initialHasMore, q, total }: Props) {
     (last: MemberRow | null) =>
       loadMoreMembers({
         q,
-        after: last ? { firstName: last.firstName, lastName: last.lastName, id: last.id } : undefined,
+        after: last ? { id: last.id } : undefined,
       }),
     [q],
   )

@@ -124,19 +124,20 @@ function toMemberRow({
   }
 }
 
-const memberOrder = [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }] as const
+const memberGridOrder = { id: 'desc' } as const
 
 export type MemberFilter = { q: string }
-// Posição do último membro já entregue; a próxima página começa logo depois dele, na mesma ordem
-// (nome, sobrenome, id). Não depende de o membro ainda existir, ao contrário de um cursor por id.
+// Cursor do grid principal. A próxima página continua nos IDs menores.
+export type MemberGridCursor = { id: number }
+
+// Cursor das listas e seletores ordenados por nome.
 export type MemberCursor = { firstName: string; lastName: string; id: number }
 export type MembersPage = Page<MemberRow>
 
-function membersWhere(
+function membersFilter(
   { q }: MemberFilter,
-  after?: MemberCursor,
   extra: Prisma.MemberWhereInput[] = [],
-): Prisma.MemberWhereInput {
+): Prisma.MemberWhereInput[] {
   const and: Prisma.MemberWhereInput[] = [...extra]
   // Cada palavra precisa aparecer no nome ou no sobrenome; dígitos também casam com o CPF.
   const terms = q.trim().split(/\s+/).filter(Boolean)
@@ -150,6 +151,25 @@ function membersWhere(
     and.push(digits ? { OR: [byName, { cpf: { contains: digits } }] } : byName)
   }
 
+  return and
+}
+
+function membersGridWhere(
+  filter: MemberFilter,
+  after?: MemberGridCursor,
+  extra: Prisma.MemberWhereInput[] = [],
+): Prisma.MemberWhereInput {
+  const and = membersFilter(filter, extra)
+  if (after) and.push({ id: { lt: after.id } })
+  return { AND: and }
+}
+
+export function membersWhere(
+  filter: MemberFilter,
+  after?: MemberCursor,
+  extra: Prisma.MemberWhereInput[] = [],
+): Prisma.MemberWhereInput {
+  const and = membersFilter(filter, extra)
   if (after) {
     and.push({
       OR: [
@@ -164,11 +184,11 @@ function membersWhere(
 
 export async function listMembersPage(
   filter: MemberFilter,
-  after?: MemberCursor,
+  after?: MemberGridCursor,
 ): Promise<MembersPage> {
   const rows = await prisma.member.findMany({
-    where: membersWhere(filter, after),
-    orderBy: [...memberOrder],
+    where: membersGridWhere(filter, after),
+    orderBy: memberGridOrder,
     take: PAGE_SIZE + 1,
     select: memberSelect,
   })
@@ -229,7 +249,7 @@ export async function getMemberPanel(id: number): Promise<MemberPanelData | null
     prisma.member.count({ where: { parcaId: id } }),
     prisma.member.findMany({
       where: { parcaId: id },
-      orderBy: [...memberOrder],
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
       take: PARCA_PREVIEW,
       select: personRef.select,
     }),
@@ -301,7 +321,7 @@ export async function searchMemberOptions({
   if (excludeIds.length) extra.push({ id: { notIn: excludeIds } })
   const rows = await prisma.member.findMany({
     where: membersWhere({ q }, after, extra),
-    orderBy: [...memberOrder],
+    orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
     take: PAGE_SIZE + 1,
     select: { id: true, firstName: true, lastName: true, cpf: true },
   })

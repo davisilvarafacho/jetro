@@ -31,10 +31,10 @@ export function LessonsView({
   const { query, setQuery, navigating } = useUrlSearch(q)
   const [drawer, setDrawer] = useState<Drawer>({ open: false, lesson: null })
 
-  // Rolagem infinita: o próximo lote vem do servidor, 25 por vez, a partir da data e do id da última aula.
+  // Rolagem infinita: o próximo lote vem do servidor, 25 por vez, a partir do ID da última aula.
   const fetchPage = useCallback(
     (last: LessonRow | null) =>
-      loadLessons(q, last ? { date: last.date, id: last.id } : undefined),
+      loadLessons(q, last ? { id: last.id } : undefined),
     [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({

@@ -205,9 +205,7 @@ export async function getDeleteImpact(id: number): Promise<DeleteImpact> {
 
 const loadMoreSchema = z.object({
   q: z.string().max(100),
-  after: z
-    .object({ firstName: z.string(), lastName: z.string(), id: z.number().int().positive() })
-    .optional(),
+  after: z.object({ id: z.number().int().positive() }).optional(),
 })
 
 // Próxima página da rolagem infinita, com o mesmo filtro da página que o usuário está vendo.

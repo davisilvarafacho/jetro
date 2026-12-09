@@ -31,7 +31,7 @@ export function CellsView({
 
   // Rolagem infinita: o próximo lote vem do servidor, 25 por vez.
   const fetchPage = useCallback(
-    (last: CellRow | null) => loadGroups('cell', q, last ? { name: last.name } : undefined),
+    (last: CellRow | null) => loadGroups('cell', q, last ? { id: last.id } : undefined),
     [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({

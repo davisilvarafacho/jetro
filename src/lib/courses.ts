@@ -5,19 +5,21 @@ import type { MemberCursor, PersonRef } from '@/lib/members'
 
 export type CourseRow = { id: number; name: string; enrolled: number }
 export type CourseOption = { id: number; name: string }
-// Nome é único, então basta para marcar "daqui em diante" na ordem por nome.
+// Cursor das buscas e seletores ordenados por nome.
 export type CourseCursor = { name: string }
+// Cursor do grid principal, ordenado pelo ID mais recente.
+export type CourseGridCursor = { id: number }
 
 const personRef = { select: { id: true, firstName: true, lastName: true } } as const
 
 // `q` filtra pelo nome; o cursor continua valendo dentro do filtro (mesma ordem).
-export async function listCoursesPage(q: string, after?: CourseCursor): Promise<Page<CourseRow>> {
+export async function listCoursesPage(q: string, after?: CourseGridCursor): Promise<Page<CourseRow>> {
   const and: Prisma.CourseWhereInput[] = []
   if (q.trim()) and.push({ name: { contains: q.trim() } })
-  if (after) and.push({ name: { gt: after.name } })
+  if (after) and.push({ id: { lt: after.id } })
   const rows = await prisma.course.findMany({
     where: { AND: and },
-    orderBy: { name: 'asc' },
+    orderBy: { id: 'desc' },
     take: PAGE_SIZE + 1,
     select: { id: true, name: true },
   })

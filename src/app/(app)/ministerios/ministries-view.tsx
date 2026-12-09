@@ -32,7 +32,7 @@ export function MinistriesView({
   // Rolagem infinita: o próximo lote vem do servidor, 25 por vez.
   const fetchPage = useCallback(
     (last: MinistryRow | null) =>
-      loadGroups('ministry', q, last ? { name: last.name } : undefined),
+      loadGroups('ministry', q, last ? { id: last.id } : undefined),
     [q],
   )
   const { items, hasMore, failed, retry, sentinel } = useInfiniteList({

@@ -1,7 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import { PAGE_SIZE, type Page } from '@/lib/pagination'
-import { parseDateOnly, toDateOnly } from '@/lib/date-only'
+import { toDateOnly } from '@/lib/date-only'
 import type { CourseOption } from '@/lib/courses'
 import type { MemberCursor, PersonRef } from '@/lib/members'
 
@@ -14,9 +14,8 @@ export type LessonRow = {
   teacher: PersonRef
   present: number
 }
-// Ordem por data e id, ambos decrescentes. Data sozinha não basta: duas aulas no mesmo dia
-// seriam puladas ou repetidas na virada da página.
-export type LessonCursor = { date: string; id: number }
+// O grid principal segue o ID mais recente, sem depender da data da aula.
+export type LessonCursor = { id: number }
 
 const personRef = { select: { id: true, firstName: true, lastName: true } } as const
 
@@ -25,14 +24,11 @@ export async function listLessonsPage(q: string, after?: LessonCursor): Promise<
   const and: Prisma.LessonWhereInput[] = []
   if (q.trim()) and.push({ name: { contains: q.trim() } })
   if (after) {
-    const date = parseDateOnly(after.date)
-    // Cursor malformado não aponta lugar nenhum; devolver a primeira página repetiria linhas.
-    if (!date) return { items: [], hasMore: false }
-    and.push({ OR: [{ date: { lt: date } }, { date, id: { lt: after.id } }] })
+    and.push({ id: { lt: after.id } })
   }
   const rows = await prisma.lesson.findMany({
     where: { AND: and },
-    orderBy: [{ date: 'desc' }, { id: 'desc' }],
+    orderBy: { id: 'desc' },
     take: PAGE_SIZE + 1,
     select: {
       id: true,
