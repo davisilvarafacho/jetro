@@ -21,12 +21,22 @@ import { fullName } from '@/lib/person-name'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/session'
 
-type Field = MemberDataField | 'parcaId' | 'position'
+type Field = MemberDataField | 'parcaId' | 'position' | 'inChurchId'
 export type MemberFormState = { ok?: boolean; errors?: Partial<Record<Field, string>> }
 
 function optionalId(value: FormDataEntryValue | null): number | null {
   const n = Number(value)
   return typeof value === 'string' && value !== '' && Number.isInteger(n) ? n : null
+}
+
+function optionalPositiveSafeInteger(value: FormDataEntryValue | null): number | null | undefined {
+  if (value === null) return null
+  if (typeof value !== 'string') return undefined
+  const raw = value.trim()
+  if (raw === '') return null
+  if (!/^[1-9]\d*$/.test(raw)) return undefined
+  const number = Number(raw)
+  return Number.isSafeInteger(number) ? number : undefined
 }
 
 // Lê a lista separada por vírgula do MultiSelect: só inteiros positivos, sem repetição.
@@ -77,6 +87,8 @@ export async function saveMember(
   const id = optionalId(formData.get('id'))
   const parcaId = optionalId(formData.get('parcaId'))
   const position = Number(formData.get('position'))
+  const parsedInChurchId = optionalPositiveSafeInteger(formData.get('inChurchId'))
+  const inChurchId = parsedInChurchId ?? null
   const ministryIds = parseIds(formData.get('ministryIds'))
   const cellIds = parseIds(formData.get('cellIds'))
 
@@ -85,6 +97,7 @@ export async function saveMember(
 
   if (id !== null && parcaId === id) errors.parcaId = 'Um membro não pode ser parça de si mesmo'
   if (!isMemberPosition(position)) errors.position = 'Escolha o cargo'
+  if (parsedInChurchId === undefined) errors.inChurchId = 'Informe um ID numérico positivo'
 
   if (parsed.success && !errors.cpf) {
     const other = await prisma.member.findUnique({
@@ -94,9 +107,17 @@ export async function saveMember(
     if (other && other.id !== id) errors.cpf = 'Este CPF já está cadastrado'
   }
 
+  if (inChurchId !== null && !errors.inChurchId) {
+    const other = await prisma.member.findUnique({
+      where: { inChurchId },
+      select: { id: true },
+    })
+    if (other && other.id !== id) errors.inChurchId = 'Este ID da inChurch já está vinculado a outro membro'
+  }
+
   if (Object.keys(errors).length > 0 || !parsed.success) return { errors }
 
-  const data = { ...parsed.data, parcaId, position }
+  const data = { ...parsed.data, parcaId, position, inChurchId }
   try {
     await prisma.$transaction(async (tx) => {
       const saved =
@@ -118,7 +139,23 @@ export async function saveMember(
     })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return { errors: { cpf: 'Este CPF já está cadastrado' } }
+      // Uma gravação concorrente pode vencer depois das verificações acima. Consulte
+      // novamente os campos únicos para devolver o erro no campo que realmente colidiu.
+      const [otherByCpf, otherByInChurchId] = await Promise.all([
+        prisma.member.findUnique({ where: { cpf: parsed.data.cpf }, select: { id: true } }),
+        inChurchId === null
+          ? Promise.resolve(null)
+          : prisma.member.findUnique({ where: { inChurchId }, select: { id: true } }),
+      ])
+      const conflictErrors: Partial<Record<Field, string>> = {}
+      if (otherByCpf && otherByCpf.id !== id) conflictErrors.cpf = 'Este CPF já está cadastrado'
+      if (otherByInChurchId && otherByInChurchId.id !== id) {
+        conflictErrors.inChurchId = 'Este ID da inChurch já está vinculado a outro membro'
+      }
+      if (Object.keys(conflictErrors).length > 0) return { errors: conflictErrors }
+
+      // Mantém uma resposta visível para uma colisão P2002 não classificada acima.
+      return { errors: { cpf: 'Não foi possível salvar: um dos dados únicos já está em uso' } }
     }
     throw error
   }

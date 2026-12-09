@@ -15,6 +15,7 @@ export type PersonRef = { id: number; firstName: string; lastName: string }
 
 export type MemberRow = {
   id: number
+  inChurchId: number | null
   cpf: string
   firstName: string
   lastName: string
@@ -56,6 +57,7 @@ const personRef = { select: { id: true, firstName: true, lastName: true } } as c
 
 const memberSelect = {
   id: true,
+  inChurchId: true,
   cpf: true,
   firstName: true,
   lastName: true,

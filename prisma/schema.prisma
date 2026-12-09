@@ -18,6 +18,7 @@ model User {
 model Member {
   id             Int                @id @default(autoincrement())
   cpf            String             @unique
+  inChurchId     Int?               @unique
   firstName      String
   lastName       String
   // Cargo: 1 = membro, 2 = pastor, 3 = presbítero (src/lib/member-positions.ts).

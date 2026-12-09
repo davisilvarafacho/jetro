@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Title } from '@mantine/core'
+import { Button, Title } from '@mantine/core'
 import {
   IconAlertTriangle,
   IconArrowLeft,
+  IconExternalLink,
   IconHeart,
   IconHeartHandshake,
   IconUsers,
@@ -202,7 +203,33 @@ export default async function MemberPanelPage({ params }: PageProps<'/membros/[i
               </p>
             </div>
           </div>
-          <EditMemberButton member={member} />
+          <div className={classes.headActions}>
+            {member.inChurchId ? (
+              <Button
+                component="a"
+                href={`https://admin.inchurch.com.br/pessoas/membros/detalhe/${member.inChurchId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                leftSection={<IconExternalLink size={20} stroke={1.75} />}
+              >
+                Abrir na inChurch
+              </Button>
+            ) : (
+              <div className={classes.inChurchAction}>
+                <Button
+                  disabled
+                  aria-describedby="inchurch-link-hint"
+                  leftSection={<IconExternalLink size={20} stroke={1.75} />}
+                >
+                  Abrir na inChurch
+                </Button>
+                <p id="inchurch-link-hint" className={classes.inChurchHint}>
+                  Informe o ID no formulário do membro para ativar este atalho.
+                </p>
+              </div>
+            )}
+            <EditMemberButton member={member} />
+          </div>
         </div>
         <dl className={classes.care}>
           <dt>Parça</dt>

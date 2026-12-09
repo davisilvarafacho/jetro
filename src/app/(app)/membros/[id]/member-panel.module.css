@@ -48,6 +48,27 @@
   margin-top: 12px;
 }
 
+.headActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.inChurchAction {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.inChurchHint {
+  margin: 0;
+  color: #5c6c65;
+  font-size: 0.75rem;
+}
+
 .who {
   display: flex;
   align-items: center;
@@ -481,6 +502,15 @@
     flex-direction: column;
     align-items: stretch;
     gap: 20px;
+  }
+
+  .headActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .inChurchAction {
+    align-items: flex-start;
   }
 
   .who {

@@ -1,7 +1,7 @@
 'use client'
 
 import { startTransition, useActionState, useCallback, useMemo, useRef, useState } from 'react'
-import { Button, Drawer, Select } from '@mantine/core'
+import { Button, Drawer, Select, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   MemberDataFields,
@@ -187,6 +187,19 @@ function MemberForm({ member, onClose }: FormProps) {
             getLabel={groupLabel}
             value={cells}
             onChange={setCells}
+          />
+        </div>
+        <div className={classes.group}>
+          <h3 className={classes.groupTitle}>Integração</h3>
+          <TextInput
+            type="text"
+            inputMode="numeric"
+            label="ID do cadastro na inChurch"
+            name="inChurchId"
+            description="Usado para abrir a ficha correspondente no painel inChurch."
+            defaultValue={member?.inChurchId ?? ''}
+            onChange={() => touch('inChurchId')}
+            error={errorFor('inChurchId')}
           />
         </div>
       </div>
