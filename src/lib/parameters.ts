@@ -34,7 +34,8 @@ function defaultOf(code: ParameterCode): number {
 
 function toCount(raw: string): number | null {
   const value = raw.trim()
-  return /^\d+$/.test(value) ? Number(value) : null
+  // Número grande demais perderia dígitos (ou viraria "1e+23") ao ser salvo de volta como texto.
+  return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null
 }
 
 export async function listParameters(): Promise<ParameterRow[]> {

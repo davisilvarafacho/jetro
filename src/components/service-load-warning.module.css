@@ -36,7 +36,9 @@
 
 .scale {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* Uma coluna por degrau: sem faixa de aviso, Meta e Perigo dividem a largura. */
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 6px;
   margin: 20px 0 0;
   padding: 0;

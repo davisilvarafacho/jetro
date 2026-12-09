@@ -92,11 +92,6 @@
   color: #1a2a24;
 }
 
-.actionDanger:hover {
-  background: #fdecee;
-  color: #c42d3a;
-}
-
 .empty {
   padding: 56px;
   margin: 0;
