@@ -9,6 +9,7 @@
     "lint": "eslint",
     "create-user": "tsx scripts/create-user.ts",
     "seed": "tsx scripts/seed.ts",
+    "import:inchurch": "tsx scripts/import-inchurch-members.ts",
     "db:migrate": "prisma migrate dev",
     "postinstall": "prisma generate"
   },
