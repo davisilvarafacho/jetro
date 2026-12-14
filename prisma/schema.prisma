@@ -86,6 +86,7 @@ model MinistryMember {
   role       Int      @default(3)
 
   @@unique([ministryId, memberId])
+  @@index([role, memberId, ministryId])
 }
 
 model CellMember {
@@ -97,6 +98,7 @@ model CellMember {
   role     Int    @default(3)
 
   @@unique([cellId, memberId])
+  @@index([role, memberId, cellId])
 }
 
 model Course {

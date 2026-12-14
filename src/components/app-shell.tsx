@@ -9,6 +9,7 @@ import {
   IconCalendarEvent,
   IconConfetti,
   IconLogout,
+  IconReportAnalytics,
   IconSchool,
   IconSettings,
   IconUsers,
@@ -25,6 +26,7 @@ const links = [
   { href: '/cursos', label: 'Cursos', icon: <IconSchool size={21} stroke={1.75} /> },
   { href: '/aulas', label: 'Aulas', icon: <IconCalendarEvent size={21} stroke={1.75} /> },
   { href: '/eventos', label: 'Eventos', icon: <IconConfetti size={21} stroke={1.75} /> },
+  { href: '/relatorios', label: 'Relatórios', icon: <IconReportAnalytics size={21} stroke={1.75} /> },
   { href: '/configuracoes', label: 'Configurações', icon: <IconSettings size={21} stroke={1.75} /> },
 ]
 
@@ -42,7 +44,7 @@ export function AppShell({ userName, children }: AppShellProps) {
 
   return (
     <MantineAppShell
-      navbar={{ width: { base: 80, '1100px': 256 }, breakpoint: 'xs' }}
+      navbar={{ width: { base: 80, '1100px': 256 }, breakpoint: 0 }}
       padding={0}
     >
       <MantineAppShell.Navbar className={classes.navbar} withBorder={false}>

@@ -1,0 +1,86 @@
+.title {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.report {
+  margin-top: 28px;
+}
+
+.reportTitle {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.criteria {
+  margin: 8px 0 16px;
+  color: #5c6c65;
+}
+
+.card {
+  overflow-x: auto;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 1px 0 rgba(26, 42, 36, 0.04);
+}
+
+.table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding: 16px 20px;
+  text-align: start;
+}
+
+.table th {
+  border-bottom: 1px solid #dce4dc;
+  color: #5c6c65;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid #edf1ed;
+}
+
+.table tbody tr:hover {
+  background: #f8faf8;
+}
+
+.table .number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.member {
+  color: #21594a;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.level {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fdebe4;
+  color: #833321;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.level[data-level='perigo'] {
+  background: #fdecee;
+  color: #8e1f2b;
+}
+
+.table .empty {
+  padding: 32px 20px;
+  color: #5c6c65;
+  text-align: center;
+}
